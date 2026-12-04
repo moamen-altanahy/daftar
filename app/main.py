@@ -1,10 +1,12 @@
 """FastAPI app: the Arabic UI, a JSON API and the reports for the small-store books."""
+import csv
+import io
 import os
 import uuid
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
 from . import logic
@@ -119,6 +121,35 @@ def reports(month: str = ""):
             "pnl": logic.income_statement(lines), "balance_sheet": logic.balance_sheet(lines),
             "accounts": [{"code": c, "name_ar": a["ar"], "name_en": a["en"], "type": a["type"]}
                          for c, a in logic.ACCOUNTS.items()]}
+
+
+@app.get("/api/reports.csv")
+def reports_csv(month: str = ""):
+    """Downloadable report: trial balance, income statement and balance sheet for the chosen month (or all)."""
+    month = month or None
+    lines, _ = period_lines(month)
+    tb = logic.trial_balance(lines)
+    pnl = logic.income_statement(lines)
+    bs = logic.balance_sheet(lines)
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["Report period", month or "all"])
+    w.writerow([])
+    w.writerow(["Trial balance"])
+    w.writerow(["code", "account", "type", "debit", "credit", "balance"])
+    for r in tb["rows"]:
+        w.writerow([r["code"], r["name_en"], r["type"], r["debit"], r["credit"], r["balance"]])
+    w.writerow([])
+    w.writerow(["Income statement"])
+    for k, v in pnl.items():
+        w.writerow([k, v])
+    w.writerow([])
+    w.writerow(["Balance sheet"])
+    for k, v in bs.items():
+        w.writerow([k, v])
+    name = "report-%s.csv" % (month or "all")
+    return Response("\ufeff" + out.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="%s"' % name})
 
 
 @app.get("/api/entries")

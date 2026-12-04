@@ -96,6 +96,7 @@ PAGE = """<!doctype html>
   </div>
 
   <div id="tab-reports" class="hide">
+    <p><a class="ghost" id="dl" href="/api/reports.csv" download style="display:inline-block;padding:8px 14px;border-radius:8px;text-decoration:none">تنزيل التقرير (CSV)</a></p>
     <section>
       <h2>ميزان المراجعة</h2>
       <div class="scroll"><table id="tb"></table></div>
@@ -133,7 +134,7 @@ PAGE = """<!doctype html>
 </main>
 <footer>
   البيانات: <span id="src"></span> — تُحمّل الفواتير من ملف البيانات المرفق، وكل تقرير يُحسب لحظياً من القيود.<br>
-  نسخة تجريبية عامة: القيود اليدوية التي تضيفها تُحفظ في قاعدة بيانات حقيقية ويراها كل زائر.
+  القيود اليدوية التي تضيفها تُحفظ في قاعدة بيانات حقيقية ويراها كل زائر.
 </footer>
 <div id="toast"><div></div></div>
 <script>
@@ -185,6 +186,7 @@ async function loadInvoices() {
 async function loadReports() {
   const d = await (await fetch("/api/reports?" + qs())).json();
   state.accounts = d.accounts;
+  document.querySelector("#dl").href = "/api/reports.csv?" + qs();
   const tb = d.trial_balance;
   document.querySelector("#tb").innerHTML =
     "<tr><th>الحساب</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr>" +
