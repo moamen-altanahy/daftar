@@ -5,7 +5,9 @@ journal entries, a trial balance, an income statement and a balance sheet. Every
 screen is computed from real order data, and every report is derived from the ledger at the
 moment you open it.
 
-**Live app:** <https://LIVE_URL> · **API docs:** <https://LIVE_URL/docs>
+**Live app:** <https://daftar-murex-xi.vercel.app> · **API docs:** <https://daftar-murex-xi.vercel.app/docs>
+
+![Overview](docs/screenshots/01-overview-mobile.png)
 
 ## What it does
 
