@@ -1,0 +1,299 @@
+PAGE = """<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دفتر الحسابات — نظام محاسبة متجر صغير</title>
+<style>
+  :root { --ink:#12211f; --muted:#5d6f6b; --line:#dfe6e4; --bg:#f4f7f6; --card:#fff; --brand:#0f6b5c; --brand-2:#12897a; --warn:#b4462c; --good:#1c7f4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#fff; padding:18px 16px 14px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:6px 0 0; font-size:12.5px; opacity:.9; line-height:1.6; }
+  main { padding:14px; max-width:1100px; margin:0 auto; }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  select, input, button, textarea { font-family:inherit; font-size:14px; }
+  select, input[type=text], input[type=date], input[type=number] { padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  button { padding:9px 14px; border-radius:10px; border:1px solid var(--brand); background:var(--brand); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--brand); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; }
+  .tabs button { background:#fff; color:var(--muted); border:1px solid var(--line); white-space:nowrap; }
+  .tabs button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  @media (min-width:720px) { .grid { grid-template-columns:repeat(4,1fr); } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .card .k { font-size:11.5px; color:var(--muted); }
+  .card .v { font-size:19px; font-weight:700; margin-top:6px; letter-spacing:.2px; }
+  .card .s { font-size:11.5px; color:var(--muted); margin-top:4px; }
+  section { margin-bottom:14px; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:13px; }
+  th, td { padding:9px 10px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { background:#eef4f2; font-weight:600; font-size:12px; color:var(--muted); }
+  tr:last-child td { border-bottom:none; }
+  .scroll { overflow-x:auto; }
+  .chart { display:flex; align-items:flex-end; gap:6px; height:120px; padding:8px; background:#fff; border:1px solid var(--line); border-radius:14px; }
+  .chart div { flex:1; background:linear-gradient(180deg,var(--brand-2),var(--brand)); border-radius:6px 6px 0 0; position:relative; min-height:2px; }
+  .chart span { position:absolute; bottom:-18px; left:0; right:0; text-align:center; font-size:9px; color:var(--muted); }
+  .chart-wrap { padding-bottom:22px; }
+  .muted { color:var(--muted); font-size:12.5px; line-height:1.7; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; background:#eef4f2; color:var(--brand); }
+  .ok { color:var(--good); } .bad { color:var(--warn); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row > * { flex:1; min-width:120px; }
+  .entry-line { display:grid; grid-template-columns:1.4fr 1fr 1fr auto; gap:6px; margin-bottom:6px; }
+  footer { padding:18px 14px 28px; text-align:center; color:var(--muted); font-size:11.5px; line-height:1.8; }
+  .hide { display:none; }
+  #toast { position:fixed; inset-inline:0; bottom:16px; display:flex; justify-content:center; pointer-events:none; z-index:9; }
+  #toast div { background:#12211f; color:#fff; padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; transition:opacity .2s; }
+  #toast div.on { opacity:.95; }
+</style>
+</head>
+<body>
+<header>
+  <h1>دفتر الحسابات</h1>
+  <p>محاسبة متجر صغير بالقيد المزدوج: فواتير، مصروفات، ميزان مراجعة وقائمة دخل — كل الأرقام محسوبة من بيانات حقيقية.</p>
+</header>
+<main>
+  <div class="bar">
+    <select id="month"><option value="">كل الفترة</option></select>
+    <button class="ghost" id="refresh">تحديث</button>
+    <span class="pill" id="scope">—</span>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="overview" class="on">نظرة عامة</button>
+    <button data-tab="invoices">الفواتير</button>
+    <button data-tab="reports">التقارير</button>
+    <button data-tab="entries">القيود اليدوية</button>
+  </div>
+
+  <div id="tab-overview">
+    <section class="grid" id="kpis"></section>
+    <section>
+      <h2>الإيراد شهرياً</h2>
+      <div class="chart-wrap"><div class="chart" id="chart"></div></div>
+    </section>
+    <section>
+      <h2>أعلى الأقسام ربحاً</h2>
+      <div class="scroll"><table id="cats"></table></div>
+    </section>
+  </div>
+
+  <div id="tab-invoices" class="hide">
+    <div class="bar">
+      <input type="text" id="q" placeholder="ابحث برقم الطلب أو القسم أو السوق">
+      <select id="cat"><option value="">كل الأقسام</option></select>
+    </div>
+    <div class="scroll"><table id="inv"></table></div>
+    <div class="bar" style="margin-top:10px">
+      <button class="ghost" id="prev">السابق</button>
+      <span class="muted" id="pageinfo"></span>
+      <button class="ghost" id="next">التالي</button>
+    </div>
+  </div>
+
+  <div id="tab-reports" class="hide">
+    <section>
+      <h2>ميزان المراجعة</h2>
+      <div class="scroll"><table id="tb"></table></div>
+      <p class="muted" id="tbinfo"></p>
+    </section>
+    <section>
+      <h2>قائمة الدخل</h2>
+      <div class="scroll"><table id="pnl"></table></div>
+    </section>
+    <section>
+      <h2>المركز المالي</h2>
+      <div class="scroll"><table id="bs"></table></div>
+    </section>
+  </div>
+
+  <div id="tab-entries" class="hide">
+    <section class="card">
+      <h2>قيد يومية جديد</h2>
+      <div class="row">
+        <input type="date" id="edate">
+        <input type="text" id="ememo" placeholder="البيان (مثال: إيجار شهر ديسمبر)">
+      </div>
+      <div id="elines" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost" id="addline">+ سطر</button>
+        <button id="post">ترحيل القيد</button>
+      </div>
+      <p class="muted" id="ebal">مدين 0.00 — دائن 0.00</p>
+    </section>
+    <section>
+      <h2>القيود المرحّلة</h2>
+      <div class="scroll"><table id="elist"></table></div>
+    </section>
+  </div>
+</main>
+<footer>
+  البيانات: <span id="src"></span> — تُحمّل الفواتير من ملف البيانات المرفق، وكل تقرير يُحسب لحظياً من القيود.<br>
+  نسخة تجريبية عامة: القيود اليدوية التي تضيفها تُحفظ في قاعدة بيانات حقيقية ويراها كل زائر.
+</footer>
+<div id="toast"><div></div></div>
+<script>
+const state = { month: "", tab: "overview", offset: 0, limit: 40, cat: "", q: "", accounts: [] };
+const money = n => (n || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+const money2 = n => (n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(msg) { const t = document.querySelector("#toast div"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2600); }
+function qs() { const p = new URLSearchParams(); if (state.month) p.set("month", state.month); return p.toString(); }
+
+async function loadOverview() {
+  const d = await (await fetch("/api/summary?" + qs())).json();
+  const k = d.kpis;
+  document.querySelector("#kpis").innerHTML = [
+    ["عدد الفواتير", money(k.orders), "طلب حقيقي في الفترة"],
+    ["الإيراد", money(k.revenue), "دولار"],
+    ["مجمل الربح", money(k.gross_profit), "هامش " + k.gross_margin + "%"],
+    ["النقدية", money(k.cash), "المدينون " + money(k.receivables)]
+  ].map(function (row) { return '<div class="card"><div class="k">' + row[0] + '</div><div class="v">' + row[1] + '</div><div class="s">' + row[2] + '</div></div>'; }).join("");
+  const max = Math.max.apply(null, d.months.map(function (m) { return m.revenue; }).concat([1]));
+  document.querySelector("#chart").innerHTML = d.months.map(function (m) {
+    return '<div style="height:' + Math.max(4, m.revenue / max * 100) + '%" title="' + m.month + ': إيراد ' + money(m.revenue) + ' / ربح ' + money(m.profit) + '"><span>' + m.month.slice(5) + '</span></div>';
+  }).join("");
+  document.querySelector("#cats").innerHTML =
+    "<tr><th>القسم</th><th>فواتير</th><th>الإيراد</th><th>تكلفة المبيعات</th><th>الربح</th><th>الهامش</th></tr>" +
+    d.categories.map(function (c) { return '<tr><td>' + esc(c.category) + '</td><td>' + c.orders + '</td><td>' + money(c.revenue) + '</td><td>' + money(c.cogs) + '</td><td>' + money(c.profit) + '</td><td>' + c.margin + '%</td></tr>'; }).join("");
+  document.querySelector("#scope").textContent = d.month === "all" ? "كل الفترة" : d.month;
+  const sel = document.querySelector("#month");
+  if (sel.options.length <= 1) {
+    d.months.forEach(function (m) { const o = document.createElement("option"); o.value = m.month; o.textContent = m.month; sel.appendChild(o); });
+    const cs = document.querySelector("#cat");
+    d.categories.forEach(function (c) { const o = document.createElement("option"); o.value = c.category; o.textContent = c.category; cs.appendChild(o); });
+  }
+}
+
+async function loadInvoices() {
+  const p = new URLSearchParams(qs()); p.set("offset", state.offset); p.set("limit", state.limit);
+  if (state.cat) p.set("category", state.cat);
+  if (state.q) p.set("q", state.q);
+  const d = await (await fetch("/api/invoices?" + p.toString())).json();
+  document.querySelector("#inv").innerHTML =
+    "<tr><th>رقم الطلب</th><th>التاريخ</th><th>القسم</th><th>السوق</th><th>الكمية</th><th>الإيراد</th><th>تكلفة</th><th>الربح</th><th>الهامش</th></tr>" +
+    d.rows.map(function (r) { return '<tr><td>' + esc(r.order_id) + '</td><td>' + esc(r.order_date) + '</td><td>' + esc(r.category) + '</td><td>' + esc(r.market) + '</td><td>' + r.qty + '</td><td>' + money(r.revenue) + '</td><td>' + money(r.cogs) + '</td><td>' + money(r.profit) + '</td><td>' + r.margin + '%</td></tr>'; }).join("");
+  document.querySelector("#pageinfo").textContent = (d.offset + 1) + "–" + Math.min(d.offset + d.limit, d.total) + " من " + d.total;
+  document.querySelector("#prev").disabled = d.offset === 0;
+  document.querySelector("#next").disabled = d.offset + d.limit >= d.total;
+}
+
+async function loadReports() {
+  const d = await (await fetch("/api/reports?" + qs())).json();
+  state.accounts = d.accounts;
+  const tb = d.trial_balance;
+  document.querySelector("#tb").innerHTML =
+    "<tr><th>الحساب</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr>" +
+    tb.rows.map(function (r) { return '<tr><td>' + esc(r.code) + ' — ' + esc(r.name_ar) + '</td><td>' + money2(r.debit) + '</td><td>' + money2(r.credit) + '</td><td>' + money2(r.balance) + '</td></tr>'; }).join("") +
+    '<tr><th>الإجمالي</th><th>' + money2(tb.total_debit) + '</th><th>' + money2(tb.total_credit) + '</th><th class="' + (tb.balanced ? "ok" : "bad") + '">' + (tb.balanced ? "متوازن" : "غير متوازن") + '</th></tr>';
+  document.querySelector("#tbinfo").textContent = tb.balanced
+    ? "مجموع المدين يساوي مجموع الدائن، وهذا اختبار آلي على كل قيد في الدفتر."
+    : "تحذير: الدفتر غير متوازن.";
+  const p = d.pnl;
+  document.querySelector("#pnl").innerHTML =
+    '<tr><th>البند</th><th>القيمة</th></tr>' +
+    '<tr><td>الإيراد</td><td>' + money2(p.revenue) + '</td></tr>' +
+    '<tr><td>تكلفة المبيعات</td><td>' + money2(p.cogs) + '</td></tr>' +
+    '<tr><td>مجمل الربح</td><td>' + money2(p.gross_profit) + ' (' + p.gross_margin + '%)</td></tr>' +
+    '<tr><td>مصروفات تشغيل</td><td>' + money2(p.expenses) + '</td></tr>' +
+    '<tr><th>صافي الربح</th><th>' + money2(p.net_profit) + ' (' + p.net_margin + '%)</th></tr>';
+  const b = d.balance_sheet;
+  document.querySelector("#bs").innerHTML =
+    '<tr><th>البند</th><th>القيمة</th></tr>' +
+    '<tr><td>النقدية</td><td>' + money2(b.cash) + '</td></tr>' +
+    '<tr><td>العملاء (مدينون)</td><td>' + money2(b.receivables) + '</td></tr>' +
+    '<tr><td>إجمالي الأصول</td><td>' + money2(b.assets) + '</td></tr>' +
+    '<tr><td>الموردون (دائنون)</td><td>' + money2(b.payables) + '</td></tr>' +
+    '<tr><td>رأس المال والأرباح المحتجزة</td><td>' + money2(b.retained_earnings) + '</td></tr>' +
+    '<tr><th>الالتزامات وحقوق الملكية</th><th class="' + (b.balanced ? "ok" : "bad") + '">' + money2(b.liabilities_and_equity) + '</th></tr>';
+}
+
+function addEntryLine(code, debit, credit) {
+  const row = document.createElement("div");
+  row.className = "entry-line";
+  row.innerHTML = '<select>' + state.accounts.map(function (a) { return '<option value="' + a.code + '"' + (a.code === (code || "") ? " selected" : "") + '>' + a.code + ' — ' + esc(a.name_ar) + '</option>'; }).join("") + '</select>' +
+    '<input type="number" step="0.01" placeholder="مدين" value="' + (debit || "") + '">' +
+    '<input type="number" step="0.01" placeholder="دائن" value="' + (credit || "") + '">' +
+    '<button class="ghost" type="button">حذف</button>';
+  row.querySelector("button").onclick = function () { row.remove(); recalc(); };
+  row.querySelectorAll("input").forEach(function (i) { i.addEventListener("input", recalc); });
+  document.querySelector("#elines").appendChild(row);
+  recalc();
+}
+
+function readEntry() {
+  return Array.prototype.map.call(document.querySelectorAll("#elines .entry-line"), function (row) {
+    const sel = row.querySelector("select");
+    const inputs = row.querySelectorAll("input");
+    return { account_code: sel.value, debit: parseFloat(inputs[0].value || 0), credit: parseFloat(inputs[1].value || 0) };
+  });
+}
+
+function recalc() {
+  const lines = readEntry();
+  const d = lines.reduce(function (s, l) { return s + (l.debit || 0); }, 0);
+  const c = lines.reduce(function (s, l) { return s + (l.credit || 0); }, 0);
+  const el = document.querySelector("#ebal");
+  el.textContent = "مدين " + money2(d) + " — دائن " + money2(c) + " " + (Math.abs(d - c) < 0.005 && d > 0 ? "✓ متوازن" : "✗ غير متوازن");
+  el.className = Math.abs(d - c) < 0.005 && d > 0 ? "muted ok" : "muted bad";
+}
+
+async function loadEntries() {
+  if (!state.accounts.length) { const r = await (await fetch("/api/reports")).json(); state.accounts = r.accounts; }
+  if (!document.querySelector("#elines .entry-line")) { addEntryLine("6100"); addEntryLine("1000"); }
+  const d = await (await fetch("/api/entries?" + qs())).json();
+  document.querySelector("#elist").innerHTML =
+    "<tr><th>التاريخ</th><th>البيان</th><th>الأسطر</th><th>الإجمالي</th></tr>" +
+    (d.rows.length ? d.rows.map(function (e) {
+      return '<tr><td>' + esc(e.entry_date) + '</td><td>' + esc(e.memo) + '</td><td>' + e.lines.map(function (l) { return l.account_code + " " + (l.debit ? "مدين " + money2(l.debit) : "دائن " + money2(l.credit)); }).join(" · ") + '</td><td>' + money2(e.total) + '</td></tr>';
+    }).join("") : "<tr><td colspan='4' class='muted'>لا قيود يدوية في هذه الفترة بعد.</td></tr>");
+}
+
+document.querySelectorAll(".tabs button").forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll(".tabs button").forEach(function (x) { x.classList.remove("on"); });
+    b.classList.add("on");
+    state.tab = b.dataset.tab;
+    ["overview", "invoices", "reports", "entries"].forEach(function (t) { document.querySelector("#tab-" + t).classList.toggle("hide", t !== state.tab); });
+    if (state.tab === "invoices") loadInvoices();
+    if (state.tab === "reports") loadReports();
+    if (state.tab === "entries") loadEntries();
+  };
+});
+document.querySelector("#month").onchange = function (e) {
+  state.month = e.target.value; state.offset = 0; loadOverview();
+  if (state.tab === "invoices") loadInvoices();
+  if (state.tab === "reports") loadReports();
+  if (state.tab === "entries") loadEntries();
+};
+document.querySelector("#cat").onchange = function (e) { state.cat = e.target.value; state.offset = 0; loadInvoices(); };
+document.querySelector("#q").oninput = function (e) { clearTimeout(window._t); window._t = setTimeout(function () { state.q = e.target.value; state.offset = 0; loadInvoices(); }, 300); };
+document.querySelector("#prev").onclick = function () { state.offset = Math.max(0, state.offset - state.limit); loadInvoices(); };
+document.querySelector("#next").onclick = function () { state.offset += state.limit; loadInvoices(); };
+document.querySelector("#refresh").onclick = function () { loadOverview(); toast("تم التحديث"); };
+document.querySelector("#addline").onclick = function () { addEntryLine(); };
+document.querySelector("#post").onclick = async function () {
+  const body = { entry_date: document.querySelector("#edate").value, memo: document.querySelector("#ememo").value, lines: readEntry() };
+  if (!body.entry_date) { toast("اختر التاريخ أولاً"); return; }
+  const r = await fetch("/api/entries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) { toast((d.detail || ["تعذر ترحيل القيد"]).join(" · ")); return; }
+  toast("تم ترحيل القيد بمبلغ " + money2(d.total_debit));
+  document.querySelector("#ememo").value = "";
+  document.querySelector("#elines").innerHTML = "";
+  addEntryLine("6100"); addEntryLine("1000");
+  loadEntries(); loadOverview();
+};
+fetch("/api/health").then(function (r) { return r.json(); }).then(function (h) {
+  document.querySelector("#src").textContent = "DataCo Smart Supply Chain (Mendeley Data) — " + h.invoices.toLocaleString() + " فاتورة من " + h.first_day + " إلى " + h.last_day;
+});
+document.querySelector("#edate").value = new Date().toISOString().slice(0, 10);
+loadOverview();
+</script>
+</body>
+</html>
+"""

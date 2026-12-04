@@ -1,0 +1,166 @@
+"""FastAPI app: the Arabic UI, a JSON API and the reports for the small-store books."""
+import os
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
+
+from . import logic
+from .db import Database, init_db
+from .ui import PAGE
+
+app = FastAPI(title="دفتر الحسابات", docs_url="/docs", redoc_url=None)
+_db = None
+
+
+def db():
+    global _db
+    if _db is None:
+        _db = Database()
+        init_db(_db)
+    return _db
+
+
+def load_invoices(month=None):
+    sql = "SELECT * FROM invoices"
+    params = ()
+    if month:
+        sql += " WHERE substr(order_date, 1, 7) = ?"
+        params = (month,)
+    sql += " ORDER BY order_date, order_id"
+    return db().query(sql, params)
+
+
+def load_manual(month=None):
+    sql = "SELECT * FROM manual_entries"
+    params = ()
+    if month:
+        sql += " WHERE substr(entry_date, 1, 7) = ?"
+        params = (month,)
+    sql += " ORDER BY entry_date, created_at"
+    entries = db().query(sql, params)
+    if not entries:
+        return [], []
+    ids = [e["id"] for e in entries]
+    marks = ",".join("?" for _ in ids)
+    lines = db().query(f"SELECT * FROM manual_lines WHERE entry_id IN ({marks})", tuple(ids))
+    return entries, lines
+
+
+def period_lines(month=None):
+    invoices = load_invoices(month)
+    entries, lines = load_manual(month)
+    return logic.build_ledger(invoices, entries, lines), invoices
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    return PAGE
+
+
+@app.get("/api/health")
+def health():
+    row = db().query("SELECT COUNT(*) AS n, MIN(order_date) AS first_day, MAX(order_date) AS last_day FROM invoices")[0]
+    return {"status": "ok", "invoices": int(row["n"]), "first_day": row["first_day"], "last_day": row["last_day"]}
+
+
+@app.get("/api/summary")
+def summary(month: str = ""):
+    month = month or None
+    lines, invoices = period_lines(month)
+    pnl = logic.income_statement(lines)
+    bs = logic.balance_sheet(lines)
+    months = logic.monthly_summary(load_invoices())
+    categories = logic.category_summary(invoices)[:8]
+    settled = sum(1 for inv in invoices if inv["settled_date"])
+    return {
+        "month": month or "all",
+        "kpis": {
+            "orders": len(invoices),
+            "revenue": pnl["revenue"],
+            "gross_profit": pnl["gross_profit"],
+            "gross_margin": pnl["gross_margin"],
+            "net_profit": pnl["net_profit"],
+            "cash": bs["cash"],
+            "receivables": bs["receivables"],
+            "settled_orders": settled,
+        },
+        "months": months,
+        "categories": categories,
+    }
+
+
+@app.get("/api/invoices")
+def invoices(month: str = "", category: str = "", q: str = "", limit: int = 40, offset: int = 0):
+    month = month or None
+    rows = load_invoices(month)
+    if category:
+        rows = [r for r in rows if (r["category"] or "") == category]
+    if q:
+        needle = q.strip().lower()
+        rows = [r for r in rows if needle in str(r["order_id"]).lower()
+                or needle in (r["category"] or "").lower()
+                or needle in (r["market"] or "").lower()]
+    total = len(rows)
+    page = rows[offset: offset + max(1, min(limit, 200))]
+    for r in page:
+        r["profit"] = round(float(r["revenue"]) - float(r["cogs"]), 2)
+        r["margin"] = round(r["profit"] / float(r["revenue"]) * 100, 2) if r["revenue"] else 0.0
+    return {"total": total, "offset": offset, "limit": limit, "rows": page}
+
+
+@app.get("/api/reports")
+def reports(month: str = ""):
+    month = month or None
+    lines, _ = period_lines(month)
+    return {"month": month or "all", "trial_balance": logic.trial_balance(lines),
+            "pnl": logic.income_statement(lines), "balance_sheet": logic.balance_sheet(lines),
+            "accounts": [{"code": c, "name_ar": a["ar"], "name_en": a["en"], "type": a["type"]}
+                         for c, a in logic.ACCOUNTS.items()]}
+
+
+@app.get("/api/entries")
+def entries(month: str = ""):
+    month = month or None
+    rows, lines = load_manual(month)
+    grouped = {}
+    for ln in lines:
+        grouped.setdefault(ln["entry_id"], []).append(ln)
+    for r in rows:
+        r["lines"] = grouped.get(r["id"], [])
+        r["total"] = round(sum(float(l["debit"]) for l in r["lines"]), 2)
+    return {"rows": rows}
+
+
+class EntryLine(BaseModel):
+    account_code: str
+    debit: float = 0
+    credit: float = 0
+
+
+class EntryIn(BaseModel):
+    entry_date: str
+    memo: str
+    lines: list[EntryLine]
+
+
+@app.post("/api/entries")
+def create_entry(entry: EntryIn):
+    payload = entry.model_dump()
+    result = logic.validate_entry(payload)
+    if not result["ok"]:
+        raise HTTPException(status_code=400, detail=result["errors"])
+    entry_id = uuid.uuid4().hex[:16]
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    database = db()
+    database.execute("INSERT INTO manual_entries (id, entry_date, memo, created_at) VALUES (?, ?, ?, ?)",
+                     (entry_id, payload["entry_date"], payload["memo"].strip(), now))
+    database.executemany(
+        "INSERT INTO manual_lines (id, entry_id, account_code, debit, credit) VALUES (?, ?, ?, ?, ?)",
+        [(uuid.uuid4().hex[:16], entry_id, ln["account_code"], ln["debit"], ln["credit"])
+         for ln in result["lines"]],
+    )
+    return {"ok": True, "id": entry_id, "total_debit": result["total_debit"],
+            "total_credit": result["total_credit"]}
