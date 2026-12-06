@@ -7,9 +7,9 @@ moment you open it.
 
 **Live app:** <https://daftar-murex-xi.vercel.app> · **API docs:** <https://daftar-murex-xi.vercel.app/docs>
 
-**فيديو عربي (دقيقتان):** [docs/demo.mp4](docs/demo.mp4) · **دراسة الحالة (عربي/إنجليزي):** [docs/case-study.pdf](docs/case-study.pdf)
+**دراسة الحالة (عربي/إنجليزي):** [docs/case-study.pdf](docs/case-study.pdf)
 
-**Two-minute Arabic walkthrough:** [docs/demo.mp4](docs/demo.mp4) · **One-page case study (Arabic + English):** [docs/case-study.pdf](docs/case-study.pdf)
+**One-page case study (Arabic + English):** [docs/case-study.pdf](docs/case-study.pdf)
 
 ![Overview](docs/screenshots/01-overview-mobile.png)
 
