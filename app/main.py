@@ -5,15 +5,22 @@ import os
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
 from . import logic
+from . import hardening
 from .db import Database, init_db
 from .ui import PAGE
 
 app = FastAPI(title="دفتر الحسابات", docs_url="/docs", redoc_url=None)
+
+# request id, timing, security headers, gzip and one error shape for the whole API
+_WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
+hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/entries",))
+from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
+app.add_middleware(GZipMiddleware, minimum_size=600)
 _db = None
 
 
@@ -69,7 +76,7 @@ def health():
 
 
 @app.get("/api/summary")
-def summary(month: str = ""):
+def summary(month: str = "", section: str = ""):
     month = month or None
     lines, invoices = period_lines(month)
     pnl = logic.income_statement(lines)
@@ -77,7 +84,7 @@ def summary(month: str = ""):
     months = logic.monthly_summary(load_invoices())
     categories = logic.category_summary(invoices)[:8]
     settled = sum(1 for inv in invoices if inv["settled_date"])
-    return {
+    payload = {
         "month": month or "all",
         "kpis": {
             "orders": len(invoices),
@@ -92,6 +99,10 @@ def summary(month: str = ""):
         "months": months,
         "categories": categories,
     }
+    try:
+        return hardening.pick_section(payload, section)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.get("/api/invoices")
