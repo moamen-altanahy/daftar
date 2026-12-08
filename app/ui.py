@@ -302,7 +302,7 @@ loadOverview();
 
 
 # In-app changelog badge shown in the running product.
-UPGRADE_BADGE = r'''<script id="upgrade-badge">(function(){
+UPGRADE_BADGE = r'''<style id="upgrade-badge-pad">body{padding-bottom:56px}</style><script id="upgrade-badge">(function(){
 if (window.__upgradeBadgeLoaded) return; window.__upgradeBadgeLoaded = true;
 var CFG = {"title": "What changed in this app", "sub": "Upgraded on four axes. Everything below is running in the app you are looking at.", "tests": "8 → 14", "axes": [{"title": "Error handling", "points": ["Every response carries X-Request-ID, and a request that brings its own id gets it back.", "An unexpected failure returns one JSON shape with the request id instead of a stack trace.", "An unknown ?section= is a 400 that lists the sections that exist, not an empty panel."]}, {"title": "Permissions and security", "points": ["Security headers on every response: nosniff, frame-deny, referrer-policy, permissions-policy, HSTS.", "Posting entries is limited to 20 an hour per client; the next one answers 429 with Retry-After.", "Entries are validated before they touch the books: an unbalanced entry is a 400 with the reason."]}, {"title": "Performance with larger data", "points": ["?section= returns one part of the summary instead of building all of them.", "Responses over 600 bytes are gzipped.", "The invoice list is paged and reports its total, so the page never pulls the whole table."]}, {"title": "Reliable tests", "points": ["The suite grew from 8 to 14: the health contract, the headers, the request id echo, the section 400, the unbalanced entry and the 429."]}], "meta": "Checked on the live URL after the deploy."};
 var host = document.createElement('div');
