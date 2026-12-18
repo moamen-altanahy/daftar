@@ -1,16 +1,16 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T13:19:21.829546+00:00",
-  "commit": "e41bcadd82648a56502a2b6c13fd9a602e5e1858",
+  "generatedAt": "2026-12-18T13:25:53.140297+00:00",
+  "commit": "d5acea1792dcd90adbb3cf930b96bbc18fc789e8",
   "branch": "main",
-  "runId": "50303428618",
-  "runUrl": "https://github.com/moamen-altanahy/daftar/actions/runs/50303428618",
+  "runId": "50304534963",
+  "runUrl": "https://github.com/moamen-altanahy/daftar/actions/runs/50304534963",
   "tests": {
-    "unit": 14,
+    "unit": 17,
     "integration": 0,
     "e2e": 18,
-    "total": 32,
-    "passed": 32,
+    "total": 35,
+    "passed": 35,
     "failed": 0
   },
   "drill": {
@@ -20,13 +20,13 @@
     "tablesMatched": 4
   },
   "coverage": {
-    "statements": 72.8,
-    "branches": 72.8,
-    "functions": 72.8,
-    "lines": 72.8
+    "statements": 73.7,
+    "branches": 73.7,
+    "functions": 73.7,
+    "lines": 73.7
   },
   "load": {
-    "p95Ms": 119.1,
+    "p95Ms": 95.2,
     "requests": 300,
     "errors": 0
   },
