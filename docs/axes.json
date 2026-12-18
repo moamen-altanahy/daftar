@@ -1,8 +1,8 @@
 {
   "security": {
-    "status": "pending",
-    "reason": "write rate limit, security headers and request ids are live; the audit-log table and helper exist but the manual-entry write is not wired to it yet",
-    "value": "rate limit on the entry route, headers, request ids"
+    "status": "verified",
+    "value": "writes need an admin token, every write leaves an audit row with actor, action, record, request id and IP, and the audit log is readable only with the token",
+    "evidence": "https://github.com/moamen-altanahy/daftar/actions/runs/50332260780"
   },
   "monitoring": {
     "status": "verified",
