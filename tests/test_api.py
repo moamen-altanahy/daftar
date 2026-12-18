@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 client = TestClient(app)
+# writes need the admin token, exactly as in production
+AUTH = {"Authorization": "Bearer test-admin-token"}
 
 
 def _entry(memo="test entry"):
@@ -43,12 +45,12 @@ def test_unbalanced_entry_is_rejected_with_the_reason():
     bad = {"entry_date": "2024-03-01", "memo": "x",
            "lines": [{"account_code": "1000", "debit": 100, "credit": 0},
                      {"account_code": "4000", "debit": 0, "credit": 40}]}
-    r = client.post("/api/entries", json=bad)
+    r = client.post("/api/entries", json=bad, headers=AUTH)
     assert r.status_code == 400
 
 
 def test_write_budget_answers_429():
-    codes = [client.post("/api/entries", json=_entry("n%d" % i)).status_code for i in range(21)]
+    codes = [client.post("/api/entries", json=_entry("n%d" % i), headers=AUTH).status_code for i in range(21)]
     assert 200 in codes or 201 in codes
     assert codes[-1] == 429
-    assert "retry-after" in {k.lower() for k in client.post("/api/entries", json=_entry()).headers}
+    assert "retry-after" in {k.lower() for k in client.post("/api/entries", json=_entry(), headers=AUTH).headers}
