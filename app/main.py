@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from . import logic
 from . import hardening
+from . import portfolio_kit
 from .db import Database, init_db
 from .ui import PAGE
 
@@ -19,6 +20,8 @@ app = FastAPI(title="دفتر الحسابات", docs_url="/docs", redoc_url=Non
 # request id, timing, security headers, gzip and one error shape for the whole API
 _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/entries",))
+# JSON logs, the /status page, the error sink and the audit log
+portfolio_kit.init(app, query=lambda sql, params=(): db().query(sql, params), app_name='daftar', name_ar='دفتر الحسابات', status_path='/api/status')
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 app.add_middleware(GZipMiddleware, minimum_size=600)
 _db = None

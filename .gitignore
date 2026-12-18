@@ -5,3 +5,4 @@ books.db
 .env
 .pytest_cache/
 .env*
+.venv
