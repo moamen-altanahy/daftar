@@ -72,9 +72,27 @@ def index():
     return PAGE
 
 
+# The counts below are a full scan of the invoice table, so they are cached for a minute:
+# a health check must measure the service, not the size of the register.
+_HEALTH = {"at": 0.0, "row": None}
+
+
+def _health_counts():
+    import time as _time
+
+    now = _time.time()
+    if _HEALTH["row"] is not None and now - _HEALTH["at"] < 60:
+        return _HEALTH["row"]
+    row = db().query("SELECT COUNT(*) AS n, MIN(order_date) AS first_day, MAX(order_date) AS last_day FROM invoices")[0]
+    _HEALTH.update({"at": now, "row": row})
+    return row
+
+
 @app.get("/api/health")
 def health():
-    row = db().query("SELECT COUNT(*) AS n, MIN(order_date) AS first_day, MAX(order_date) AS last_day FROM invoices")[0]
+    # A cheap liveness query first, so a dead database still fails fast and loudly.
+    db().query("SELECT 1")
+    row = _health_counts()
     return {"status": "ok", "invoices": int(row["n"]), "first_day": row["first_day"], "last_day": row["last_day"]}
 
 
