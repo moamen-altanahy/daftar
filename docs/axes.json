@@ -1,0 +1,22 @@
+{
+  "security": {
+    "status": "pending",
+    "reason": "write rate limit, security headers and request ids are live; the audit-log table and helper exist but the manual-entry write is not wired to it yet",
+    "value": "rate limit on the entry route, headers, request ids"
+  },
+  "monitoring": {
+    "status": "verified",
+    "value": "health with a database check, JSON logs with request ids, restore drill in CI",
+    "evidence": "https://github.com/moamen-altanahy/daftar/actions"
+  },
+  "docs": {
+    "status": "verified",
+    "value": "architecture, decisions, runbook, case study, the standard",
+    "evidence": "https://github.com/moamen-altanahy/daftar/tree/main/docs"
+  },
+  "seed_data": {
+    "status": "verified",
+    "value": "21,866 seeded invoices from the real register, plus empty and invalid-input cases covered by tests",
+    "evidence": "https://github.com/moamen-altanahy/daftar/blob/main/app/seed.py"
+  }
+}
