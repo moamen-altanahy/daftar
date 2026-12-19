@@ -23,7 +23,7 @@ _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/entries",))
 # JSON logs, the /status page, the error sink and the audit log
 portfolio_kit.init(app, query=lambda sql, params=(): db().query(sql, params), execute=lambda sql, params=(): db().execute(sql, params), app_name='daftar', name_ar='دفتر الحسابات', status_path='/api/status')
-demo.install(app, query=lambda sql, params=(): db().query(sql, params), audit=lambda q, **kw: portfolio_kit.audit(lambda sql, p=(): db().execute(sql, p), **kw), app_name='daftar')
+demo.install(app, query=lambda sql, params=(): db().query(sql, params), audit=lambda q, **kw: portfolio_kit.audit(lambda sql, p=(): db().execute(sql, p), **kw), app_name='daftar', transaction=lambda: db().transaction())
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 app.add_middleware(GZipMiddleware, minimum_size=600)
 _db = None

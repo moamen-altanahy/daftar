@@ -5,6 +5,7 @@ Every query returns plain dicts so the logic layer never touches a driver object
 """
 import os
 import sqlite3
+from contextlib import contextmanager
 
 
 class Database:
@@ -41,6 +42,20 @@ class Database:
             cur = con.cursor()
             cur.execute(self._sql(sql), params)
             con.commit()
+        finally:
+            con.close()
+
+
+    @contextmanager
+    def transaction(self):
+        """One connection, committed at the end or rolled back on any error."""
+        con = self._connect()
+        try:
+            yield _Tx(con, self._sql)
+            con.commit()
+        except Exception:
+            con.rollback()
+            raise
         finally:
             con.close()
 
@@ -89,3 +104,14 @@ SCHEMA = [
 def init_db(db):
     for statement in SCHEMA:
         db.execute(statement)
+
+
+class _Tx:
+    def __init__(self, con, sql):
+        self.con = con
+        self._sql = sql
+
+    def execute(self, sql, params=()):
+        cur = self.con.cursor()
+        cur.execute(self._sql(sql), params)
+        return cur

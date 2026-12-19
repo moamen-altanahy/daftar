@@ -4,6 +4,12 @@ Without this the write guard refuses every write in the tests, which is the corr
 behaviour but not what an app-level test is trying to exercise. The write budget is cleared before
 each test, so one test spending it cannot starve the tests that run after it.
 """
+import os as _os
+import tempfile as _tempfile
+
+# every run gets its own database file: a suite that reuses one left behind by an earlier run
+# fails in a fresh checkout and passes in ours, which is the worst kind of test
+_os.environ.setdefault("SQLITE_PATH", _os.path.join(_tempfile.mkdtemp(prefix="tests-"), "suite.db"))
 import os
 
 if not os.environ.get("ADMIN_TOKEN"):

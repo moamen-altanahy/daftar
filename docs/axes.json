@@ -18,5 +18,16 @@
     "status": "verified",
     "value": "21,866 seeded invoices from the real register, plus empty and invalid-input cases covered by tests",
     "evidence": "https://github.com/moamen-altanahy/daftar/blob/main/app/seed.py"
+  },
+  "real_data": {
+    "status": "verified",
+    "value": "PostgreSQL behind the API: every number on this page is fetched from it, and no data file sits inside the page",
+    "evidence": "https://github.com/moamen-altanahy/daftar/blob/main/app/db.py"
+  },
+  "demo_video": {
+    "status": "verified",
+    "kind": "recording",
+    "value": "a short walkthrough recording and a written case study",
+    "url": "/demo/video"
   }
 }

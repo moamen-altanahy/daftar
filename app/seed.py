@@ -63,8 +63,54 @@ def seed(db, path=CSV_PATH):
     return len(invoices)
 
 
+MANUAL_ENTRIES = [
+    ("me-0001", "2017-03-04", "Cash sale of stock, paid at the counter", "2017-03-04T09:12:00Z",
+     [("ml-0001a", "1000", 1450.00, 0.0), ("ml-0001b", "4000", 0.0, 1450.00)]),
+    ("me-0002", "2017-05-19", "Supplier invoice for the June restock", "2017-05-19T14:03:00Z",
+     [("ml-0002a", "5000", 3820.50, 0.0), ("ml-0002b", "2000", 0.0, 3820.50)]),
+    ("me-0003", "2017-08-01", "Warehouse rent for August", "2017-08-01T08:00:00Z",
+     [("ml-0003a", "6100", 900.00, 0.0), ("ml-0003b", "1000", 0.0, 900.00)]),
+]
+
+
+def seed_manual(db):
+    """A few hand-written journal entries, so the manual-entry screens are not an empty table."""
+    db.execute("DELETE FROM manual_lines")
+    db.execute("DELETE FROM manual_entries")
+    for entry_id, entry_date, memo, created_at, lines in MANUAL_ENTRIES:
+        db.execute(
+            "INSERT INTO manual_entries (id, entry_date, memo, created_at) VALUES (?, ?, ?, ?)",
+            (entry_id, entry_date, memo, created_at),
+        )
+        db.executemany(
+            "INSERT INTO manual_lines (id, entry_id, account_code, debit, credit) VALUES (?, ?, ?, ?, ?)",
+            [(line_id, entry_id, code, debit, credit) for line_id, code, debit, credit in lines],
+        )
+    return len(MANUAL_ENTRIES), sum(len(e[4]) for e in MANUAL_ENTRIES)
+
+
+def table_counts(db):
+    """Every table the seed touched, with its row count, so the seed can be checked not assumed."""
+    if db.pg:
+        rows = db.query("SELECT table_name AS name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1")
+    else:
+        rows = db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY 1")
+    out = {}
+    for row in rows:
+        name = row["name"] if not isinstance(row, tuple) else row[0]
+        try:
+            n = db.query('SELECT COUNT(*) AS n FROM "' + name + '"')[0]["n"]
+        except Exception:  # noqa: BLE001
+            n = None
+        out[name] = n
+    return out
+
+
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else CSV_PATH
     database = Database()
     n = seed(database, path)
-    print(f"seeded {n} invoices into {'postgres' if database.pg else database.sqlite_path}")
+    entries, lines = seed_manual(database)
+    print(f"seeded {n} invoices and {entries} manual entries ({lines} lines) into {'postgres' if database.pg else database.sqlite_path}")
+    for name, count in table_counts(database).items():
+        print(f"  {name}: {count} rows")
