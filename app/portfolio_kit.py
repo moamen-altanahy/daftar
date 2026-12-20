@@ -128,8 +128,9 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
       run, t.total!=null && c.lines!=null));
   var numbersCommit = String(ci.commit||'').slice(0,7);
   var buildCommit = String(((payload||{}).build||{}).commit||'').slice(0,7);
+  var liveNumbers = (s.numbersSource === 'live');
   var commitLine = ci.generated
-      ? ('numbers from commit '+numbersCommit+(buildCommit? (buildCommit===numbersCommit? ' (this build)' : ' · this build is '+buildCommit+', so the numbers predate it by a deploy') : '')+', finished '+String(ci.generatedAt||'').slice(0,19).replace('T',' ')+' UTC')
+      ? ('numbers from commit '+numbersCommit+(liveNumbers? ' · read from the latest run at request time' : (buildCommit? ' · this build is '+buildCommit+', so these are the copy baked into it' : ''))+', finished '+String(ci.generatedAt||'').slice(0,19).replace('T',' ')+' UTC')
       : 'the workflow has not committed its numbers';
   var st = ax.staging || {};
   box.appendChild(section(3,'CI/CD that deploys itself, and a staging environment',
@@ -191,6 +192,37 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
 def status_page(app_name: str, name_ar: str, status_url: str = "/api/status") -> str:
     """The in-app status page: nine sections, every number fetched from the API."""
     return STATUS_PAGE_HTML.replace("__NAME__", app_name).replace("__NAME_AR__", name_ar).replace("__STATUS_URL__", status_url)
+
+
+_REPO_NAME = os.environ.get("REPO_NAME", "daftar")
+
+_NUMBERS_CACHE = {"at": 0.0, "data": None, "source": "baked"}
+
+
+def _numbers(status_file):
+    """CI commits its numbers with [skip ci], so that commit is never deployed. Read them at
+    request time instead, and keep the copy baked into this build as the fallback."""
+    import urllib.request
+
+    now = time.time()
+    if _NUMBERS_CACHE["data"] is not None and now - _NUMBERS_CACHE["at"] < 60:
+        return _NUMBERS_CACHE["data"], _NUMBERS_CACHE["source"]
+    url = "https://raw.githubusercontent.com/moamen-altanahy/%s/main/%s" % (_REPO_NAME, status_file)
+    try:
+        with urllib.request.urlopen(url, timeout=2) as fh:
+            data = json.loads(fh.read().decode("utf-8"))
+        # status.json is the bare numbers object in some repos and wrapped under "ci" in others:
+        # accept both rather than falling back silently on a shape this code did not expect
+        if isinstance(data, dict) and isinstance(data.get("ci"), dict):
+            data = data["ci"]
+        _NUMBERS_CACHE.update({"at": now, "data": data, "source": "live"})
+        return data, "live"
+    except Exception:  # noqa: BLE001 - offline, private or missing: the baked copy still answers
+        data = _read_json(status_file, {"generated": False})
+        if isinstance(data, dict) and isinstance(data.get("ci"), dict):
+            data = data["ci"]
+        _NUMBERS_CACHE.update({"at": now, "data": data, "source": "baked"})
+        return data, "baked"
 
 
 def init(
@@ -338,10 +370,11 @@ def init(
                 errors = error_count(query)
             except Exception:  # noqa: BLE001
                 live["dbMs"] = None
-        ci = _read_json(status_file, {"generated": False})
+        ci, numbers_source = _numbers(status_file)
         # the commit this build was made from, so a reader can see when the numbers lag the code
         build_commit = os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or None
-        return {"app": app_name, "build": {"commit": build_commit}, "ci": ci, "live": live, "errors24h": errors,
+        return {"app": app_name, "build": {"commit": build_commit}, "ci": ci, "numbersSource": numbers_source,
+                "live": live, "errors24h": errors,
                 "axes": _read_json("docs/axes.json", {}),
                 "whatsNew": _read_json(whats_new_file, {}).get("items", [])[:12]}
 
