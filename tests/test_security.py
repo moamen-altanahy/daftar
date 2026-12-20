@@ -80,3 +80,9 @@ def test_a_deployed_instance_refuses_to_fall_back_to_sqlite(monkeypatch):
         assert "DATABASE_URL is required" in str(exc)
     else:
         raise AssertionError("a deployed instance without DATABASE_URL must not fall back to SQLite")
+
+
+def test_health_reports_the_commit_this_build_runs(client, monkeypatch):
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "0123456789abcdef0123456789abcdef01234567")
+    body = client.get("/api/health").json()
+    assert body.get("commit") == "0123456789abcdef0123456789abcdef01234567", body

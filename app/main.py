@@ -97,7 +97,8 @@ def health():
     row = _health_counts()
     engine, host = _engine()
     return {"status": "ok", "invoices": int(row["n"]), "first_day": row["first_day"], "last_day": row["last_day"],
-            "database_engine": engine, "database_host": host}
+            "database_engine": engine, "database_host": host,
+            "commit": __import__("os").environ.get("VERCEL_GIT_COMMIT_SHA") or __import__("os").environ.get("GIT_COMMIT") or None}
 
 
 def _engine():
