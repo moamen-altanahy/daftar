@@ -54,3 +54,29 @@ def test_a_write_with_the_token_leaves_an_audit_row(client):
     assert newest["entity"] == "entries"
     assert newest["request_id"], "the row must carry the request id it was written under"
     assert "ip" in newest, "the row must record where the write came from"
+
+
+def test_every_response_carries_a_content_security_policy(client):
+    policy = client.get("/api/health").headers.get("content-security-policy", "")
+    assert "default-src 'self'" in policy, policy
+    assert "frame-ancestors 'none'" in policy, policy
+
+
+def test_health_names_the_database_it_reads(client):
+    body = client.get("/api/health").json()
+    assert body["database_engine"] in ("postgres", "sqlite")
+    assert "database_host" in body, body
+
+
+def test_a_deployed_instance_refuses_to_fall_back_to_sqlite(monkeypatch):
+    from app.db import Database
+
+    monkeypatch.delenv("SQLITE_PATH", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    try:
+        Database(url="")
+    except RuntimeError as exc:
+        assert "DATABASE_URL is required" in str(exc)
+    else:
+        raise AssertionError("a deployed instance without DATABASE_URL must not fall back to SQLite")

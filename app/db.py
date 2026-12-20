@@ -13,6 +13,11 @@ class Database:
         self.url = url if url is not None else os.environ.get("DATABASE_URL", "")
         self.pg = self.url.startswith(("postgres://", "postgresql://"))
         self.sqlite_path = sqlite_path or os.environ.get("SQLITE_PATH", "books.db")
+        # A deployed instance without a database is an app reading a file that is not there.
+        if not self.pg and not sqlite_path and not os.environ.get("SQLITE_PATH") and (
+            os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV")
+        ):
+            raise RuntimeError("DATABASE_URL is required on Vercel; refusing to fall back to SQLite")
 
     def _connect(self):
         if self.pg:
@@ -98,6 +103,10 @@ SCHEMA = [
         debit REAL NOT NULL DEFAULT 0,
         credit REAL NOT NULL DEFAULT 0
     )""",
+    """CREATE INDEX IF NOT EXISTS invoices_date_idx ON invoices (order_date)""",
+    """CREATE INDEX IF NOT EXISTS invoices_category_idx ON invoices (category)""",
+    """CREATE INDEX IF NOT EXISTS invoices_market_idx ON invoices (market)""",
+    """CREATE INDEX IF NOT EXISTS manual_lines_entry_idx ON manual_lines (entry_id)""",
 ]
 
 
