@@ -37,6 +37,11 @@ class Database:
         try:
             cur = con.cursor()
             cur.execute(self._sql(sql), params)
+            # a statement with no result set (CREATE TABLE, for one) has nothing to fetch, and
+            # psycopg raises rather than returning nothing: treat it as an empty answer
+            if cur.description is None:
+                con.commit()
+                return []
             return [dict(row) for row in cur.fetchall()]
         finally:
             con.close()

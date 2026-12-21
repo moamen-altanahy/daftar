@@ -45,3 +45,10 @@ def test_the_walkthrough_video_is_served_by_this_deployment(client):
     assert r.status_code == 200, r.status_code
     assert r.headers["content-type"] == "video/mp4"
     assert len(r.content) > 100_000, len(r.content)
+
+
+def test_the_error_summary_answers_a_number_not_null(client):
+    # a deployment that has never recorded an error must answer 0: null is what a broken count
+    # looks like, and a monitor cannot tell the two apart
+    body = client.get("/api/errors/summary").json()
+    assert isinstance(body.get("count"), int), body
