@@ -33,7 +33,10 @@ def test_health_reports_the_real_engine(client):
 def test_a_data_endpoint_answers_from_postgres(client):
     r = client.get("/api/summary")
     assert r.status_code == 200, r.status_code
-    assert len(r.content) > 100, len(r.content)
+    body = r.json()
+    # shape, not size: CI runs against an empty database, so the numbers are zero there
+    assert {"month", "kpis", "months"} <= set(body), body
+    assert isinstance(body["kpis"], dict), body["kpis"]
 
 
 @needs_pg
