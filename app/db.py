@@ -24,7 +24,8 @@ class Database:
             import psycopg
             from psycopg.rows import dict_row
 
-            return psycopg.connect(self.url, row_factory=dict_row, connect_timeout=15)
+            return psycopg.connect(self.url, row_factory=dict_row, connect_timeout=15,
+                             options="-c search_path=public")
         con = sqlite3.connect(self.sqlite_path)
         con.row_factory = sqlite3.Row
         return con
