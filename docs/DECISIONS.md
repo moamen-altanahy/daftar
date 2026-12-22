@@ -49,3 +49,37 @@ Found by running the integration suite against the staging database, not by read
 - The limiter is per warm instance, not global.
 - No managed Postgres backups: the restore drill plus a scheduled `pg_dump` is the story.
 - Cold starts add about a second after idle.
+
+
+## Security
+
+The controls, the file that enforces them, and the live URL where a reader can watch each one answer.
+No account is needed for any of these.
+
+**Writes need the admin token.** `app/portfolio_kit.py` refuses a write without it before the route
+runs. The refusal names the reason and carries the request id that ties it to the log:
+`GET https://daftar-murex-xi.vercel.app/api/demo/refuse` answers `403` with
+`{"status":403,"error":"forbidden","message":"this route needs an admin session; an anonymous visitor is refused here exactly as the real write routes refuse"}`.
+
+**Rate limits.** Every write path is counted per session (or per IP when anonymous) in a sliding
+window, and over the budget the answer is `429` with `Retry-After`. The demo route keeps its own
+smaller budget so a visitor can watch the limiter answer without spending the app's real one:
+`GET https://daftar-murex-xi.vercel.app/api/demo/limited` answers `200 {"used":1,"limit":3,"window_seconds":60}`
+and the fourth call in a minute answers `429`.
+
+**Validation refuses bad input by field.** A malformed write is a `422` naming the field, not a 500:
+`POST /api/demo/write` with `{}` answers
+`{"error":"validation_error","fields":{"note":"required when no amount is given"},"status":422,"request_id":"…"}`.
+
+**The audit log is a table, and it is the only place a write is recorded.** Every write leaves a row
+with actor, action, entity, the record, the request id and the IP; there is no route that edits or
+deletes one. A visitor can read the demo rows at
+`GET https://daftar-murex-xi.vercel.app/api/demo/audit`.
+
+**Headers on every response.** `content-security-policy` (`frame-ancestors 'none'`, scripts only from
+this origin and jsDelivr), `strict-transport-security`, `x-content-type-options: nosniff`,
+`x-frame-options: DENY`, `referrer-policy: no-referrer`, `permissions-policy` with geolocation,
+microphone and camera off, and `X-Request-Id`.
+
+**Error cases a visitor can try.** `GET /api/demo/limits` lists the invalid inputs the app refuses,
+with the status and the message each one gets, so the limits are readable rather than described.
