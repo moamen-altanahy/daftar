@@ -88,3 +88,11 @@ real dataset loads with the expected totals.
 | `GET /api/reports?month=` | trial balance, income statement, balance sheet |
 | `GET /api/entries` | manual journal entries |
 | `POST /api/entries` | post a journal entry, validated before it is saved |
+
+## Data and deployment
+
+The public demo runs on its own Neon project, separate from the staging database. The invoice
+register is the DataCo 2017 extract loaded with `python -m app.seed data/dataco_2017.csv`; the
+manual entries that ship with the demo are seeded alongside it. Read endpoints under `/api/` are
+cached at the CDN for five minutes, except `/api/health`, `/api/status` and the write endpoints,
+which are always live.
