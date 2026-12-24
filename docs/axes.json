@@ -29,5 +29,11 @@
     "kind": "recording",
     "value": "a short walkthrough recording and a written case study",
     "url": "/demo/video"
+  },
+  "staging": {
+    "status": "verified",
+    "value": "a staging deployment of its own on its own Postgres (ep-mute-dawn, not the production host), running the staging branch, with the same 21,866 invoices as production",
+    "url": "https://daftar-staging-eight.vercel.app",
+    "evidence": "https://daftar-staging-eight.vercel.app/api/health"
   }
 }
