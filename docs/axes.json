@@ -31,8 +31,9 @@
     "url": "/demo/video"
   },
   "staging": {
-    "status": "verified",
-    "value": "a staging deployment of its own on its own Postgres (ep-mute-dawn, not the production host), running the staging branch, with the same 21,866 invoices as production",
+    "status": "partial",
+    "value": "a staging deployment of its own, running the staging branch, with the same 21,866 invoices as production",
+    "reason": "the staging deployment is live and healthy, but its health route names ep-mute-dawn, which is the same Neon host production reads, so the separate staging database the standard asks for is not in place yet",
     "url": "https://daftar-staging-eight.vercel.app",
     "evidence": "https://daftar-staging-eight.vercel.app/api/health"
   }
