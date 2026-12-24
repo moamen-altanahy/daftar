@@ -96,3 +96,5 @@ register is the DataCo 2017 extract loaded with `python -m app.seed data/dataco_
 manual entries that ship with the demo are seeded alongside it. Read endpoints under `/api/` are
 cached at the CDN for five minutes, except `/api/health`, `/api/status` and the write endpoints,
 which are always live.
+
+<!-- deploy 05:18 -->
