@@ -254,6 +254,7 @@ PAGE = """<!doctype html>
   function cookie(n){ var m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : ""; }
   var q = new URLSearchParams(location.search).get("lang");
   var LANG = (q || cookie("daftar_lang") || "en").toLowerCase();
+  window.__numLocale = LANG === "ar" ? "ar-EG" : "en-US";
   if (LANG !== "ar") LANG = "en";
   if (q) document.cookie = "daftar_lang=" + LANG + ";path=/;max-age=31536000;samesite=lax";
   window.DAFTAR_LANG = LANG;
@@ -319,8 +320,10 @@ PAGE = """<!doctype html>
 </script>
 <script>
 const state = { month: "", tab: "overview", offset: 0, limit: 40, cat: "", q: "", accounts: [] };
-const money = n => (n || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
-const money2 = n => (n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/* Digits follow the language: English reads Western digits, Arabic reads Arabic-Indic ones. */
+const NUM_LOCALE = () => (window.__numLocale || "en-US");
+const money = n => (n || 0).toLocaleString(NUM_LOCALE(), { maximumFractionDigits: 0 });
+const money2 = n => (n || 0).toLocaleString(NUM_LOCALE(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function toast(msg) { const t = document.querySelector("#toast div"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2600); }
 function qs() { const p = new URLSearchParams(); if (state.month) p.set("month", state.month); return p.toString(); }
