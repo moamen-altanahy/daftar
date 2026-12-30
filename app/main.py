@@ -123,16 +123,40 @@ def _engine():
     return "sqlite", _os.path.basename(getattr(handle, "sqlite_path", "") or "")
 
 
+_AGG = {"at": 0.0, "key": None, "value": None}
+
+
+def _cached_agg(key, build):
+    """Aggregate answers are a full pass over the register: hold them for a minute so repeat
+    visits and the site's own checks do not each pull the whole table from the database."""
+    import time as _time
+
+    now = _time.time()
+    if _AGG["key"] == key and now - _AGG["at"] < 60:
+        return _AGG["value"]
+    value = build()
+    _AGG.update({"at": now, "key": key, "value": value})
+    return value
+
+
 @app.get("/api/summary")
 def summary(month: str = "", section: str = ""):
     month = month or None
+    payload = _cached_agg(("summary", month), lambda: _summary_payload(month))
+    try:
+        return hardening.pick_section(payload, section)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+def _summary_payload(month):
     lines, invoices = period_lines(month)
     pnl = logic.income_statement(lines)
     bs = logic.balance_sheet(lines)
     months = logic.monthly_summary(load_invoices())
     categories = logic.category_summary(invoices)[:8]
     settled = sum(1 for inv in invoices if inv["settled_date"])
-    payload = {
+    return {
         "month": month or "all",
         "kpis": {
             "orders": len(invoices),
@@ -147,25 +171,36 @@ def summary(month: str = "", section: str = ""):
         "months": months,
         "categories": categories,
     }
-    try:
-        return hardening.pick_section(payload, section)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+
+
+def _invoice_filter(month, category, q):
+    """The invoice list's filters as SQL, so the database sends one page and a count, not the register."""
+    clauses, params = [], []
+    if month:
+        clauses.append("substr(order_date, 1, 7) = ?")
+        params.append(month)
+    if category:
+        clauses.append("category = ?")
+        params.append(category)
+    if q:
+        needle = "%" + q.strip().lower() + "%"
+        clauses.append("(LOWER(CAST(order_id AS TEXT)) LIKE ? OR LOWER(COALESCE(category, '')) LIKE ?"
+                       " OR LOWER(COALESCE(market, '')) LIKE ?)")
+        params.extend([needle, needle, needle])
+    return (" WHERE " + " AND ".join(clauses)) if clauses else "", tuple(params)
 
 
 @app.get("/api/invoices")
 def invoices(month: str = "", category: str = "", q: str = "", limit: int = 40, offset: int = 0):
+    # Filter and page in SQL. The register is 21,866 rows, and pulling all of them across the
+    # database's network allowance to show forty is what exhausts a free Neon project.
     month = month or None
-    rows = load_invoices(month)
-    if category:
-        rows = [r for r in rows if (r["category"] or "") == category]
-    if q:
-        needle = q.strip().lower()
-        rows = [r for r in rows if needle in str(r["order_id"]).lower()
-                or needle in (r["category"] or "").lower()
-                or needle in (r["market"] or "").lower()]
-    total = len(rows)
-    page = rows[offset: offset + max(1, min(limit, 200))]
+    limit = max(1, min(limit, 200))
+    offset = max(0, offset)
+    where, params = _invoice_filter(month, category, q)
+    total = int(db().query("SELECT COUNT(*) AS n FROM invoices" + where, params)[0]["n"])
+    page = db().query("SELECT * FROM invoices" + where + " ORDER BY order_date, order_id LIMIT ? OFFSET ?",
+                      params + (limit, offset))
     for r in page:
         r["profit"] = round(float(r["revenue"]) - float(r["cogs"]), 2)
         r["margin"] = round(r["profit"] / float(r["revenue"]) * 100, 2) if r["revenue"] else 0.0
@@ -175,6 +210,10 @@ def invoices(month: str = "", category: str = "", q: str = "", limit: int = 40, 
 @app.get("/api/reports")
 def reports(month: str = ""):
     month = month or None
+    return _cached_agg(("reports", month), lambda: _reports_payload(month))
+
+
+def _reports_payload(month):
     lines, _ = period_lines(month)
     return {"month": month or "all", "trial_balance": logic.trial_balance(lines),
             "pnl": logic.income_statement(lines), "balance_sheet": logic.balance_sheet(lines),
