@@ -19,6 +19,20 @@ from .ui import PAGE
 
 app = FastAPI(title="دفتر الحسابات", docs_url="/docs", redoc_url=None)
 
+
+# Fluid CPU is spent on every request that reaches a function. The portfolio and our own monitors
+# ask these two endpoints the same question over and over, and the answer is the same for minutes,
+# so let the edge answer it instead of waking a function: a cached response is no CPU at all.
+_CACHEABLE = ("/api/status", "/api/health")
+
+
+@app.middleware("http")
+async def cache_the_status_answers(request, call_next):
+    response = await call_next(request)
+    if request.method == "GET" and request.url.path in _CACHEABLE and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
+    return response
+
 # request id, timing, security headers, gzip and one error shape for the whole API
 _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/entries",))

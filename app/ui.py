@@ -1,9 +1,9 @@
 PAGE = """<!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>دفتر الحسابات — نظام محاسبة متجر صغير</title>
+<title>Daftar — accounting for a small shop</title>
 <style>
   :root { --ink:#12211f; --muted:#5d6f6b; --line:#dfe6e4; --bg:#f4f7f6; --card:#fff; --brand:#0f6b5c; --brand-2:#12897a; --warn:#b4462c; --good:#1c7f4f; }
   * { box-sizing:border-box; }
@@ -49,10 +49,14 @@ PAGE = """<!doctype html>
   #toast { position:fixed; inset-inline:0; bottom:16px; display:flex; justify-content:center; pointer-events:none; z-index:9; }
   #toast div { background:#12211f; color:#fff; padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; transition:opacity .2s; }
   #toast div.on { opacity:.95; }
+  html[dir="ltr"] th, html[dir="ltr"] td { text-align:left; }
+  .lang { background:rgba(255,255,255,.18); color:#fff; border:1px solid rgba(255,255,255,.4); border-radius:999px; padding:6px 12px; font-size:12.5px; cursor:pointer; }
+  .lang:hover { background:rgba(255,255,255,.3); }
 </style>
 </head>
 <body>
 <header>
+  <button class="lang" id="btn-lang" type="button" aria-label="Switch the interface language">العربية</button>
   <h1>دفتر الحسابات</h1>
   <p>محاسبة متجر صغير بالقيد المزدوج: فواتير، مصروفات، ميزان مراجعة وقائمة دخل — كل الأرقام محسوبة من بيانات حقيقية.</p>
 </header>
@@ -138,9 +142,188 @@ PAGE = """<!doctype html>
 </footer>
 <div id="toast"><div></div></div>
 <script>
+/* The interface opens in English; Arabic is one click away and is the original text of every string.
+   Whole phrases only, and never inside a cell marked data-raw: those carry what the books say. */
+(function(){
+  var EN = {
+"دفتر الحسابات — نظام محاسبة متجر صغير": "Daftar — accounting for a small shop",
+"دفتر الحسابات": "Daftar",
+"محاسبة متجر صغير بالقيد المزدوج: فواتير، مصروفات، ميزان مراجعة وقائمة دخل — كل الأرقام محسوبة من بيانات حقيقية.": "Double-entry accounting for a small shop: invoices, expenses, a trial balance and an income statement, every figure computed from real data.",
+"كل الفترة": "All period",
+"تحديث": "Refresh",
+"نظرة عامة": "Overview",
+"الفواتير": "Invoices",
+"التقارير": "Reports",
+"القيود اليدوية": "Manual entries",
+"الإيراد شهرياً": "Revenue by month",
+"أعلى الأقسام ربحاً": "Most profitable departments",
+"كل الأقسام": "All departments",
+"السابق": "Previous",
+"التالي": "Next",
+"تنزيل التقرير (CSV)": "Download the report (CSV)",
+"ميزان المراجعة": "Trial balance",
+"قائمة الدخل": "Income statement",
+"المركز المالي": "Balance sheet",
+"قيد يومية جديد": "New journal entry",
+"+ سطر": "+ Line",
+"ترحيل القيد": "Post the entry",
+"القيود المرحّلة": "Posted entries",
+"البيانات:": "Source:",
+"— تُحمّل الفواتير من ملف البيانات المرفق، وكل تقرير يُحسب لحظياً من القيود.": "invoices are loaded from the attached data file, and every report is computed live from the entries.",
+"القيود اليدوية التي تضيفها تُحفظ في قاعدة بيانات حقيقية ويراها كل زائر.": "Manual entries you add are stored in a real database and every visitor sees them.",
+"ابحث برقم الطلب أو القسم أو السوق": "Search by order number, department or market",
+"البيان (مثال: إيجار شهر ديسمبر)": "Description (e.g. December rent)",
+"عدد الفواتير": "Invoices",
+"طلب حقيقي في الفترة": "real orders in the period",
+"الإيراد": "Revenue",
+"دولار": "USD",
+"مجمل الربح": "Gross profit",
+"النقدية": "Cash",
+"القسم": "Department",
+"فواتير": "Invoices",
+"تكلفة المبيعات": "Cost of sales",
+"الربح": "Profit",
+"الهامش": "Margin",
+"رقم الطلب": "Order no.",
+"التاريخ": "Date",
+"السوق": "Market",
+"الكمية": "Quantity",
+"تكلفة": "Cost",
+"الحساب": "Account",
+"مدين": "Debit",
+"دائن": "Credit",
+"الرصيد": "Balance",
+"الإجمالي": "Total",
+"متوازن": "Balanced",
+"غير متوازن": "Not balanced",
+"مجموع المدين يساوي مجموع الدائن، وهذا اختبار آلي على كل قيد في الدفتر.": "Total debits equal total credits, checked by a test on every entry in the books.",
+"تحذير: الدفتر غير متوازن.": "Warning: the books do not balance.",
+"البند": "Item",
+"القيمة": "Value",
+"مصروفات تشغيل": "Operating expenses",
+"صافي الربح": "Net profit",
+"العملاء (مدينون)": "Customers (receivables)",
+"إجمالي الأصول": "Total assets",
+"الموردون (دائنون)": "Suppliers (payables)",
+"رأس المال والأرباح المحتجزة": "Capital and retained earnings",
+"الالتزامات وحقوق الملكية": "Liabilities and equity",
+"حذف": "Delete",
+"البيان": "Description",
+"الأسطر": "Lines",
+"لا قيود يدوية في هذه الفترة بعد.": "No manual entries in this period yet.",
+"تم التحديث": "Refreshed",
+"اختر التاريخ أولاً": "Pick the date first",
+"تعذر ترحيل القيد": "The entry could not be posted",
+"إيرادات المبيعات": "Sales revenue",
+"إيجار المستودع - يونيو": "Warehouse rent, June",
+"هامش": "margin",
+"المدينون": "debtors",
+"إيراد": "revenue",
+"ربح": "profit",
+" من ": " of ",
+"فاتورة من ": "invoices from ",
+" إلى ": " to "
+};
+  var AR_TITLE = "دفتر الحسابات — نظام محاسبة متجر صغير";
+  var EN_TITLE = "Daftar — accounting for a small shop";
+  var KEYS = Object.keys(EN).sort(function(a,b){ return b.length - a.length; });
+  var AR_LETTER = /[ء-ي]/;
+  function tr(s){
+    var res = "", i = 0;
+    while (i < s.length){
+      var hit = null;
+      for (var k = 0; k < KEYS.length; k++){
+        var key = KEYS[k];
+        if (s.startsWith(key, i)){
+          var before = i > 0 ? s.charAt(i - 1) : "";
+          var after = s.charAt(i + key.length);
+          if (!AR_LETTER.test(before) && !AR_LETTER.test(after)){ hit = key; break; }
+        }
+      }
+      if (hit){ res += EN[hit]; i += hit.length; } else { res += s.charAt(i); i++; }
+    }
+    return res;
+  }
+  var FLAT = {};
+  Object.keys(EN).forEach(function(k){ FLAT[k.replace(/\s+/g, " ").trim()] = EN[k]; });
+  function trFlat(s){
+    var flat = s.replace(/\s+/g, " ").trim();
+    if (FLAT[flat] !== undefined) return FLAT[flat];
+    return tr(flat);
+  }
+  function cookie(n){ var m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : ""; }
+  var q = new URLSearchParams(location.search).get("lang");
+  var LANG = (q || cookie("daftar_lang") || "en").toLowerCase();
+  window.__numLocale = LANG === "ar" ? "ar-EG" : "en-US";
+  if (LANG !== "ar") LANG = "en";
+  if (q) document.cookie = "daftar_lang=" + LANG + ";path=/;max-age=31536000;samesite=lax";
+  window.DAFTAR_LANG = LANG;
+
+  function translateDom(){
+    if (LANG !== "en" || !document.body) return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())){
+      var p = n.parentNode;
+      if (!p || p.nodeName === "SCRIPT" || p.nodeName === "STYLE") continue;
+      if (p.closest && p.closest("[data-raw]")) continue;
+      var t = n.nodeValue;
+      if (t && /[\u0600-\u06FF]/.test(t)){
+        var wide = /\s{2,}|\\n/.test(t);
+        var e = wide ? trFlat(t) : tr(t);
+        if (e === t) e = wide ? tr(t) : trFlat(t);
+        if (e !== t) n.nodeValue = e;
+      }
+    }
+    var els = document.body.querySelectorAll("*");
+    for (var i = 0; i < els.length; i++){
+      if (els[i].closest && els[i].closest("[data-raw]")) continue;
+      var at = els[i].attributes;
+      for (var j = 0; j < at.length; j++){
+        var a = at[j];
+        if (/^(placeholder|title|aria-label|alt)$/.test(a.name) && /[\u0600-\u06FF]/.test(a.value)){
+          var v = tr(a.value);
+          if (v !== a.value) a.value = v;
+        }
+      }
+    }
+  }
+  var busy = false, timer = null;
+  function run(){
+    if (LANG !== "en" || busy) return;
+    busy = true;
+    try { translateDom(); } finally { setTimeout(function(){ busy = false; }, 0); }
+  }
+  function later(){ if (timer) clearTimeout(timer); timer = setTimeout(run, 20); }
+  function paint(){
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+    document.title = LANG === "ar" ? AR_TITLE : EN_TITLE;
+    var b = document.getElementById("btn-lang");
+    if (b){
+      b.textContent = LANG === "ar" ? "English" : "العربية";
+      b.setAttribute("aria-label", LANG === "ar" ? "Switch the interface to English" : "Switch the interface to Arabic");
+    }
+  }
+  paint();
+  document.addEventListener("DOMContentLoaded", function(){
+    paint();
+    var b = document.getElementById("btn-lang");
+    if (b) b.addEventListener("click", function(){
+      var next = LANG === "ar" ? "en" : "ar";
+      document.cookie = "daftar_lang=" + next + ";path=/;max-age=31536000;samesite=lax";
+      location.href = location.pathname + "?lang=" + next;
+    });
+    run();
+    if (window.MutationObserver) new MutationObserver(later).observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["placeholder","title","aria-label"]});
+  });
+})();
+</script>
+<script>
 const state = { month: "", tab: "overview", offset: 0, limit: 40, cat: "", q: "", accounts: [] };
-const money = n => (n || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
-const money2 = n => (n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/* Digits follow the language: English reads Western digits, Arabic reads Arabic-Indic ones. */
+const NUM_LOCALE = () => (window.__numLocale || "en-US");
+const money = n => (n || 0).toLocaleString(NUM_LOCALE(), { maximumFractionDigits: 0 });
+const money2 = n => (n || 0).toLocaleString(NUM_LOCALE(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function toast(msg) { const t = document.querySelector("#toast div"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2600); }
 function qs() { const p = new URLSearchParams(); if (state.month) p.set("month", state.month); return p.toString(); }
@@ -177,7 +360,7 @@ async function loadInvoices() {
   const d = await (await fetch("/api/invoices?" + p.toString())).json();
   document.querySelector("#inv").innerHTML =
     "<tr><th>رقم الطلب</th><th>التاريخ</th><th>القسم</th><th>السوق</th><th>الكمية</th><th>الإيراد</th><th>تكلفة</th><th>الربح</th><th>الهامش</th></tr>" +
-    d.rows.map(function (r) { return '<tr><td>' + esc(r.order_id) + '</td><td>' + esc(r.order_date) + '</td><td>' + esc(r.category) + '</td><td>' + esc(r.market) + '</td><td>' + r.qty + '</td><td>' + money(r.revenue) + '</td><td>' + money(r.cogs) + '</td><td>' + money(r.profit) + '</td><td>' + r.margin + '%</td></tr>'; }).join("");
+    d.rows.map(function (r) { return '<tr><td data-raw>' + esc(r.order_id) + '</td><td>' + esc(r.order_date) + '</td><td data-raw>' + esc(r.category) + '</td><td data-raw>' + esc(r.market) + '</td><td>' + r.qty + '</td><td>' + money(r.revenue) + '</td><td>' + money(r.cogs) + '</td><td>' + money(r.profit) + '</td><td>' + r.margin + '%</td></tr>'; }).join("");
   document.querySelector("#pageinfo").textContent = (d.offset + 1) + "–" + Math.min(d.offset + d.limit, d.total) + " من " + d.total;
   document.querySelector("#prev").disabled = d.offset === 0;
   document.querySelector("#next").disabled = d.offset + d.limit >= d.total;
@@ -251,7 +434,7 @@ async function loadEntries() {
   document.querySelector("#elist").innerHTML =
     "<tr><th>التاريخ</th><th>البيان</th><th>الأسطر</th><th>الإجمالي</th></tr>" +
     (d.rows.length ? d.rows.map(function (e) {
-      return '<tr><td>' + esc(e.entry_date) + '</td><td>' + esc(e.memo) + '</td><td>' + e.lines.map(function (l) { return l.account_code + " " + (l.debit ? "مدين " + money2(l.debit) : "دائن " + money2(l.credit)); }).join(" · ") + '</td><td>' + money2(e.total) + '</td></tr>';
+      return '<tr><td>' + esc(e.entry_date) + '</td><td data-raw>' + esc(e.memo) + '</td><td>' + e.lines.map(function (l) { return l.account_code + " " + (l.debit ? "مدين " + money2(l.debit) : "دائن " + money2(l.credit)); }).join(" · ") + '</td><td>' + money2(e.total) + '</td></tr>';
     }).join("") : "<tr><td colspan='4' class='muted'>لا قيود يدوية في هذه الفترة بعد.</td></tr>");
 }
 

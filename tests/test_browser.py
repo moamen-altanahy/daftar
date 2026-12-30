@@ -10,7 +10,8 @@ import os
 import pytest
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:3000").rstrip("/")
-HEADING = "دفتر الحسابات"
+HEADING_EN = "Daftar"
+HEADING_AR = "دفتر الحسابات"
 
 pytestmark = pytest.mark.browser
 
@@ -36,7 +37,14 @@ def test_the_ledger_page_renders(page):
     response = page.goto("/", wait_until="domcontentloaded")
     assert response is not None and response.status == 200
     page.wait_for_selector("h1", state="visible", timeout=20000)
-    assert HEADING in page.locator("h1").first.inner_text()
+    # The page opens in English; the Arabic heading is still there behind the switch.
+    assert HEADING_EN in page.locator("h1").first.inner_text()
+
+
+def test_the_arabic_heading_is_still_there_behind_the_switch(page):
+    page.goto("/?lang=ar", wait_until="domcontentloaded")
+    page.wait_for_selector("h1", state="visible", timeout=20000)
+    assert HEADING_AR in page.locator("h1").first.inner_text()
 
 
 def test_the_page_fills_itself_from_its_own_api(page):
