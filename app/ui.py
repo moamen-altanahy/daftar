@@ -288,9 +288,25 @@ PAGE = """<!doctype html>
       }
     }
   }
+  // Arabic counts in Arabic-Indic digits. Amounts go through the formatter with the Arabic locale,
+  // but quantities, margins, dates and account codes are written straight into the table, so they
+  // stayed Western. Text the books own is left alone.
+  var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  function arabicDigits(){
+    if (LANG !== "ar" || !document.body) return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())){
+      var p = n.parentNode, t = n.nodeValue;
+      if (!t || !/[0-9]/.test(t) || !p) continue;
+      if (p.nodeName === "SCRIPT" || p.nodeName === "STYLE" || p.nodeName === "INPUT" || p.nodeName === "TEXTAREA") continue;
+      if (p.closest && p.closest("[data-raw]")) continue;
+      n.nodeValue = t.replace(/[0-9]/g, function(d){ return AR_DIGITS.charAt(+d); });
+    }
+  }
   var busy = false, timer = null;
   function run(){
-    if (LANG !== "en" || busy) return;
+    if (LANG !== "en") { arabicDigits(); return; }
+    if (busy) return;
     busy = true;
     try { translateDom(); } finally { setTimeout(function(){ busy = false; }, 0); }
   }
