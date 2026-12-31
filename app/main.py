@@ -2,6 +2,7 @@
 import csv
 import io
 import os
+from pathlib import Path
 import uuid
 from datetime import datetime, timezone
 
@@ -84,6 +85,12 @@ def period_lines(month=None):
     invoices = load_invoices(month)
     entries, lines = load_manual(month)
     return logic.build_ledger(invoices, entries, lines), invoices
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard():
+    """The dashboard built from the star export: one self-contained file, no CDN."""
+    return (Path(__file__).resolve().parent.parent / "dashboard" / "dashboard.html").read_text(encoding="utf-8")
 
 
 @app.get("/", response_class=HTMLResponse)

@@ -1,0 +1,31 @@
+{
+  "slug": "daftar",
+  "title": {"en": "Daftar: 21,866 invoices, revenue and what the goods cost", "ar": "دفتر: 21,866 فاتورة، الإيراد وتكلفة البضاعة"},
+  "sub": {"en": "The invoice book from the app's own database: revenue, cost of goods, the categories and markets it comes from, and the settlements behind it.", "ar": "دفتر الفواتير من داتابيز التطبيق نفسها: الإيراد وتكلفة البضاعة والفئات والأسواق اللي بييجي منها، والتسويات اللي وراها."},
+  "fact": "invoices.csv",
+  "measure": "revenue",
+  "measure_label": {"en": "revenue", "ar": "الإيراد"},
+  "date_key": "order_date",
+  "series_by": "date",
+  "series_label": {"en": "revenue by day", "ar": "الإيراد باليوم"},
+  "bars": {"dim": "category", "value": "revenue", "top": 8},
+  "bars_label": {"en": "revenue by category", "ar": "الإيراد بالفئة"},
+  "slices": {"col": "market", "value": "revenue"},
+  "slices_label": {"en": "revenue by market", "ar": "الإيراد بالسوق"},
+  "kpis": [
+    {"kind": "count", "of": "order_id", "label": {"en": "invoices", "ar": "فاتورة"}},
+    {"kind": "sum", "col": "revenue", "label": {"en": "revenue", "ar": "الإيراد"}},
+    {"kind": "sum", "col": "cogs", "label": {"en": "cost of goods", "ar": "تكلفة البضاعة"}},
+    {"kind": "mean", "col": "revenue", "label": {"en": "average invoice", "ar": "متوسط الفاتورة"}},
+    {"kind": "count", "of": "category", "label": {"en": "categories", "ar": "فئة"}}
+  ],
+  "table": {"cols": ["order_id", "order_date", "category", "market", "revenue"], "sort": "revenue", "n": 8},
+  "labels": {
+    "order_id": {"en": "invoice", "ar": "الفاتورة"},
+    "order_date": {"en": "date", "ar": "التاريخ"},
+    "category": {"en": "category", "ar": "الفئة"},
+    "market": {"en": "market", "ar": "السوق"},
+    "revenue": {"en": "revenue", "ar": "الإيراد"}
+  },
+  "foot": {"en": "", "ar": ""}
+}

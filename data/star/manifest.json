@@ -1,0 +1,29 @@
+{
+  "invoices": {
+    "source_table": "invoices",
+    "rows": 21866,
+    "columns": [
+      "order_id",
+      "order_date",
+      "ship_date",
+      "category",
+      "market",
+      "segment",
+      "qty",
+      "revenue",
+      "cogs",
+      "settled_date"
+    ]
+  },
+  "manual_lines": {
+    "source_table": "manual_lines",
+    "rows": 6,
+    "columns": [
+      "id",
+      "entry_id",
+      "account_code",
+      "debit",
+      "credit"
+    ]
+  }
+}

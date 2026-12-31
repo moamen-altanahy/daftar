@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daftar: 21,866 invoices, revenue and what the goods cost</title>
+<meta name="description" content="A dashboard built from this project's own database export.">
+<style>
+  :root{
+    --bg:#001419; --panel:#001c22; --panel2:#03292b; --card:#0b2f30;
+    --line:rgba(54,155,131,.26); --ink:#f4fbf9; --muted:#93a8a2;
+    --gold:#eccf75; --teal:#369b83; --teal2:#43c2a8; --orange:#f47c2d; --red:#e2725b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:
+      radial-gradient(900px 520px at 10% 6%, rgba(0,52,55,.85), transparent 62%),
+      radial-gradient(800px 520px at 94% 92%, rgba(0,44,47,.6), transparent 60%), var(--bg);
+    color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,-apple-system,sans-serif;
+    font-variant-numeric:tabular-nums;min-height:100vh}
+  .wrap{max-width:1280px;margin:0 auto;padding:22px 18px 34px}
+  header{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+  .mark{font-weight:800;letter-spacing:.14em;font-size:12px;color:var(--gold);text-transform:uppercase}
+  h1{font-size:clamp(20px,2.6vw,29px);margin:4px 0 4px;letter-spacing:-.3px}
+  .sub{color:var(--muted);font-size:13px;max-width:62ch;line-height:1.5}
+  .btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;
+    padding:8px 13px;font:inherit;font-size:13px;cursor:pointer;transition:.18s}
+  .btn:hover{border-color:var(--gold);color:var(--gold)}
+  .grid{display:grid;gap:14px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+  .kpi{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:14px;padding:13px 15px;opacity:0;transform:translateY(8px);animation:in .5s forwards}
+  .kpi b{display:block;font-size:clamp(19px,2.4vw,26px);letter-spacing:-.5px;color:var(--gold)}
+  .kpi span{display:block;font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.35}
+  @keyframes in{to{opacity:1;transform:none}}
+  .two{grid-template-columns:1.45fr 1fr}
+  .one{grid-template-columns:1fr}
+  @media(max-width:900px){.two{grid-template-columns:1fr}}
+  .card{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:16px;padding:15px 16px 18px}
+  .card h2{font-size:13px;margin:0 0 12px;color:var(--ink);font-weight:700;letter-spacing:.02em}
+  .card h2 em{font-style:normal;color:var(--muted);font-weight:500;font-size:11.5px;margin-inline-start:8px}
+  .bars{display:grid;gap:9px}
+  .bar{display:grid;grid-template-columns:minmax(84px,28%) 1fr auto;gap:10px;align-items:center;font-size:12.5px}
+  .bar .nm{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .track,.bar .fill{display:block}
+  .bar .track{height:11px;background:rgba(255,255,255,.035);border-radius:6px;overflow:hidden}
+  .bar .fill{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--teal),var(--teal2));
+    transition:width .9s cubic-bezier(.22,.9,.24,1)}
+  .bar .val{color:var(--ink);font-weight:600}
+  .line{width:100%;height:210px;display:block}
+  .line path.p{fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;
+    stroke-dasharray:2400;stroke-dashoffset:2400;animation:draw 1.5s .15s forwards}
+  .line path.a{fill:url(#g);opacity:0;animation:fade .9s .5s forwards}
+  .line circle{fill:var(--gold);opacity:0;animation:fade .5s forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes fade{to{opacity:1}}
+  .axis{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:6px;gap:6px}
+  .axis span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:620px){
+    .axis span{font-size:9.5px}
+    .axis span.mid{display:none}
+  }
+  .slice{display:flex;gap:10px;align-items:center;font-size:12.5px;margin-bottom:8px}
+  .dot{width:10px;height:10px;border-radius:3px;flex:none}
+  .slice .v{margin-inline-start:auto;font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:start;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  td{padding:7px 8px;border-bottom:1px solid rgba(54,155,131,.12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+  tbody tr{opacity:0;animation:in .45s forwards}
+  footer{margin-top:18px;color:var(--muted);font-size:11.5px;line-height:1.6}
+  footer a{color:var(--teal2)}
+  html[dir=rtl] .bar .fill{background:linear-gradient(270deg,var(--teal),var(--teal2))}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="mark" id="mark">Dashboard</div>
+      <h1 id="title"></h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <button class="btn" id="lang" type="button">العربية</button>
+  </header>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <div class="grid two" id="two" style="margin-bottom:14px">
+    <section class="card" id="c-series">
+      <h2 id="h-series"></h2>
+      <svg class="line" id="line" viewBox="0 0 640 210" preserveAspectRatio="none"></svg>
+      <div class="axis" id="axis"></div>
+    </section>
+    <section class="card" id="c-slices">
+      <h2 id="h-slices"></h2>
+      <div id="slices"></div>
+    </section>
+  </div>
+
+  <div class="grid one" style="margin-bottom:14px">
+    <section class="card">
+      <h2 id="h-bars"></h2>
+      <div class="bars" id="bars"></div>
+    </section>
+  </div>
+
+  <div class="grid one">
+    <section class="card">
+      <h2 id="h-table"></h2>
+      <div style="overflow-x:auto"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+    </section>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+<script>
+var D = {"slug":"daftar","title":{"en":"Daftar: 21,866 invoices, revenue and what the goods cost","ar":"دفتر: 21,866 فاتورة، الإيراد وتكلفة البضاعة"},"sub":{"en":"The invoice book from the app's own database: revenue, cost of goods, the categories and markets it comes from, and the settlements behind it.","ar":"دفتر الفواتير من داتابيز التطبيق نفسها: الإيراد وتكلفة البضاعة والفئات والأسواق اللي بييجي منها، والتسويات اللي وراها."},"measure_label":{"en":"revenue","ar":"الإيراد"},"series":[{"k":"2017-01-01","v":29470.950000000004},{"k":"2017-01-02","v":32905.43},{"k":"2017-01-03","v":27856.229999999992},{"k":"2017-01-04","v":32390.399999999998},{"k":"2017-01-05","v":30528.450000000008},{"k":"2017-01-06","v":32788.170000000006},{"k":"2017-01-07","v":35970.96000000002},{"k":"2017-01-08","v":38167.45000000001},{"k":"2017-01-09","v":31281.870000000003},{"k":"2017-01-10","v":36031.00000000001},{"k":"2017-01-11","v":32745.969999999998},{"k":"2017-01-12","v":36464.29000000001},{"k":"2017-01-13","v":33520.850000000006},{"k":"2017-01-14","v":33692.780000000006},{"k":"2017-01-15","v":30384.959999999992},{"k":"2017-01-16","v":35957.68000000001},{"k":"2017-01-17","v":32197.110000000004},{"k":"2017-01-18","v":38476.560000000005},{"k":"2017-01-19","v":31240.410000000003},{"k":"2017-01-20","v":37507.01000000001},{"k":"2017-01-21","v":32251.480000000003},{"k":"2017-01-22","v":32450.410000000007},{"k":"2017-01-23","v":33079.95},{"k":"2017-01-24","v":31213.95999999999},{"k":"2017-01-25","v":33390.99000000001},{"k":"2017-01-26","v":32012.889999999985},{"k":"2017-01-27","v":33721.76},{"k":"2017-01-28","v":32945.75},{"k":"2017-01-29","v":33376.22000000001},{"k":"2017-01-30","v":31958.119999999995},{"k":"2017-01-31","v":33717.94},{"k":"2017-02-01","v":39458.35000000001},{"k":"2017-02-02","v":40632.80999999999},{"k":"2017-02-03","v":37941.46},{"k":"2017-02-04","v":35675.84},{"k":"2017-02-05","v":37234.63000000002},{"k":"2017-02-06","v":38876.15},{"k":"2017-02-07","v":36898.060000000005},{"k":"2017-02-08","v":37288.79},{"k":"2017-02-09","v":33630.59999999999},{"k":"2017-02-10","v":37352.590000000004},{"k":"2017-02-11","v":30740.539999999997},{"k":"2017-02-12","v":28798.02999999999},{"k":"2017-02-13","v":33908.770000000004},{"k":"2017-02-14","v":25452.049999999996},{"k":"2017-02-15","v":36371.38},{"k":"2017-02-16","v":32351.440000000006},{"k":"2017-02-17","v":33930.86},{"k":"2017-02-18","v":41563.70000000001},{"k":"2017-02-19","v":35819.73000000001},{"k":"2017-02-20","v":39315.280000000006},{"k":"2017-02-21","v":37637.770000000004},{"k":"2017-02-22","v":35221.81},{"k":"2017-02-23","v":34327.039999999986},{"k":"2017-02-24","v":34309.75},{"k":"2017-02-25","v":36519.71},{"k":"2017-02-26","v":33607.33000000001},{"k":"2017-02-27","v":33517.399999999994},{"k":"2017-02-28","v":34153.01},{"k":"2017-03-01","v":32260.489999999998},{"k":"2017-03-02","v":34267.46},{"k":"2017-03-03","v":39669.74},{"k":"2017-03-04","v":31721.409999999996},{"k":"2017-03-05","v":32725.229999999992},{"k":"2017-03-06","v":33689.70999999999},{"k":"2017-03-07","v":35740.80000000001},{"k":"2017-03-08","v":30888.65},{"k":"2017-03-09","v":36844.09000000002},{"k":"2017-03-10","v":36946.80000000001},{"k":"2017-03-11","v":30499.95},{"k":"2017-03-12","v":33422.98999999999},{"k":"2017-03-13","v":34587.41000000001},{"k":"2017-03-14","v":32659.10000000001},{"k":"2017-03-15","v":30858.12000000001},{"k":"2017-03-16","v":39888.51},{"k":"2017-03-17","v":31101.970000000005},{"k":"2017-03-18","v":34254.87},{"k":"2017-03-19","v":37500.46},{"k":"2017-03-20","v":33856.10000000001},{"k":"2017-03-21","v":30904.13000000002},{"k":"2017-03-22","v":32656.08},{"k":"2017-03-23","v":33759.75},{"k":"2017-03-24","v":29699.810000000012},{"k":"2017-03-25","v":36155.00999999999},{"k":"2017-03-26","v":31208.069999999992},{"k":"2017-03-27","v":28501.950000000004},{"k":"2017-03-28","v":32685.019999999997},{"k":"2017-03-29","v":39602.360000000015},{"k":"2017-03-30","v":35660.710000000014},{"k":"2017-03-31","v":33788.01},{"k":"2017-04-01","v":34502.03999999999},{"k":"2017-04-02","v":34208.079999999994},{"k":"2017-04-03","v":34925.00000000001},{"k":"2017-04-04","v":33586.65},{"k":"2017-04-05","v":34204.19999999998},{"k":"2017-04-06","v":27154.889999999996},{"k":"2017-04-07","v":35073.200000000004},{"k":"2017-04-08","v":33266.530000000006},{"k":"2017-04-09","v":37276.74},{"k":"2017-04-10","v":27972.739999999998},{"k":"2017-04-11","v":33700.58},{"k":"2017-04-12","v":37129.820000000014},{"k":"2017-04-13","v":30071.699999999997},{"k":"2017-04-14","v":35699.94},{"k":"2017-04-15","v":36441.55000000002},{"k":"2017-04-16","v":31502.210000000006},{"k":"2017-04-17","v":36561.12000000001},{"k":"2017-04-18","v":37533.0},{"k":"2017-04-19","v":37701.490000000005},{"k":"2017-04-20","v":28700.63},{"k":"2017-04-21","v":35222.710000000014},{"k":"2017-04-22","v":35878.439999999995},{"k":"2017-04-23","v":39823.680000000015},{"k":"2017-04-24","v":33730.4},{"k":"2017-04-25","v":35980.58},{"k":"2017-04-26","v":35192.299999999996},{"k":"2017-04-27","v":35274.29000000001},{"k":"2017-04-28","v":35357.94},{"k":"2017-04-29","v":35703.97},{"k":"2017-04-30","v":38945.18000000001},{"k":"2017-05-01","v":38851.37},{"k":"2017-05-02","v":44590.46},{"k":"2017-05-03","v":31363.390000000003},{"k":"2017-05-04","v":32379.240000000005},{"k":"2017-05-05","v":39338.19000000002},{"k":"2017-05-06","v":34812.049999999996},{"k":"2017-05-07","v":38425.50000000001},{"k":"2017-05-08","v":34170.33},{"k":"2017-05-09","v":38277.18000000001},{"k":"2017-05-10","v":34830.27999999999},{"k":"2017-05-11","v":31311.68},{"k":"2017-05-12","v":35790.560000000005},{"k":"2017-05-13","v":35415.09},{"k":"2017-05-14","v":37165.5},{"k":"2017-05-15","v":41173.56000000001},{"k":"2017-05-16","v":36428.780000000006},{"k":"2017-05-17","v":30238.840000000007},{"k":"2017-05-18","v":34181.579999999994},{"k":"2017-05-19","v":33799.20999999999},{"k":"2017-05-20","v":31481.670000000006},{"k":"2017-05-21","v":31594.62},{"k":"2017-05-22","v":43404.7},{"k":"2017-05-23","v":31256.389999999996},{"k":"2017-05-24","v":35006.07},{"k":"2017-05-25","v":38783.58000000001},{"k":"2017-05-26","v":35474.69},{"k":"2017-05-27","v":36539.04000000001},{"k":"2017-05-28","v":26946.280000000006},{"k":"2017-05-29","v":37469.54000000001},{"k":"2017-05-30","v":43221.04999999999},{"k":"2017-05-31","v":31764.880000000012},{"k":"2017-06-01","v":43599.98000000001},{"k":"2017-06-02","v":36135.56000000001},{"k":"2017-06-03","v":36046.34000000002},{"k":"2017-06-04","v":30377.620000000014},{"k":"2017-06-05","v":31598.65000000001},{"k":"2017-06-06","v":31857.58},{"k":"2017-06-07","v":32567.650000000012},{"k":"2017-06-08","v":32722.539999999997},{"k":"2017-06-09","v":31970.05000000001},{"k":"2017-06-10","v":32764.249999999996},{"k":"2017-06-11","v":36948.63000000001},{"k":"2017-06-12","v":34625.150000000016},{"k":"2017-06-13","v":41062.93999999999},{"k":"2017-06-14","v":37390.76},{"k":"2017-06-15","v":25757.340000000004},{"k":"2017-06-16","v":33239.920000000006},{"k":"2017-06-17","v":33739.4},{"k":"2017-06-18","v":27370.140000000014},{"k":"2017-06-19","v":34026.77999999999},{"k":"2017-06-20","v":33028.98000000001},{"k":"2017-06-21","v":38735.75},{"k":"2017-06-22","v":37168.060000000005},{"k":"2017-06-23","v":40609.71000000001},{"k":"2017-06-24","v":35851.29},{"k":"2017-06-25","v":38131.310000000005},{"k":"2017-06-26","v":35609.580000000016},{"k":"2017-06-27","v":37360.40000000001},{"k":"2017-06-28","v":29268.0},{"k":"2017-06-29","v":30257.38},{"k":"2017-06-30","v":32264.729999999996},{"k":"2017-07-01","v":37269.22999999999},{"k":"2017-07-02","v":44554.88000000002},{"k":"2017-07-03","v":37849.27999999999},{"k":"2017-07-04","v":35844.94},{"k":"2017-07-05","v":38244.65},{"k":"2017-07-06","v":37948.560000000005},{"k":"2017-07-07","v":41165.11000000002},{"k":"2017-07-08","v":28744.470000000012},{"k":"2017-07-09","v":31574.55},{"k":"2017-07-10","v":29844.13},{"k":"2017-07-11","v":39424.37000000001},{"k":"2017-07-12","v":34565.369999999995},{"k":"2017-07-13","v":34346.12000000001},{"k":"2017-07-14","v":31079.52},{"k":"2017-07-15","v":37558.280000000006},{"k":"2017-07-16","v":31869.529999999995},{"k":"2017-07-17","v":34718.19},{"k":"2017-07-18","v":35633.84},{"k":"2017-07-19","v":33618.409999999996},{"k":"2017-07-20","v":38374.68},{"k":"2017-07-21","v":35492.520000000004},{"k":"2017-07-22","v":41125.50000000001},{"k":"2017-07-23","v":39167.51000000001},{"k":"2017-07-24","v":35345.34000000001},{"k":"2017-07-25","v":35233.91999999999},{"k":"2017-07-26","v":30779.659999999993},{"k":"2017-07-27","v":30599.399999999994},{"k":"2017-07-28","v":37443.90000000001},{"k":"2017-07-29","v":35946.26},{"k":"2017-07-30","v":34849.41000000002},{"k":"2017-07-31","v":34161.81},{"k":"2017-08-01","v":38020.12000000001},{"k":"2017-08-02","v":34165.31},{"k":"2017-08-03","v":32615.599999999995},{"k":"2017-08-04","v":38104.33000000001},{"k":"2017-08-05","v":36351.330000000016},{"k":"2017-08-06","v":31598.579999999994},{"k":"2017-08-07","v":30545.870000000006},{"k":"2017-08-08","v":35766.529999999984},{"k":"2017-08-09","v":34648.91},{"k":"2017-08-10","v":39790.94},{"k":"2017-08-11","v":38809.88000000001},{"k":"2017-08-12","v":32725.49},{"k":"2017-08-13","v":37437.89000000001},{"k":"2017-08-14","v":37513.31000000001},{"k":"2017-08-15","v":32639.260000000002},{"k":"2017-08-16","v":32924.46000000001},{"k":"2017-08-17","v":40300.13},{"k":"2017-08-18","v":34183.159999999996},{"k":"2017-08-19","v":34323.31},{"k":"2017-08-20","v":35528.14999999999},{"k":"2017-08-21","v":41921.78000000002},{"k":"2017-08-22","v":37454.11},{"k":"2017-08-23","v":37395.87},{"k":"2017-08-24","v":38934.770000000026},{"k":"2017-08-25","v":31605.869999999995},{"k":"2017-08-26","v":41758.010000000024},{"k":"2017-08-27","v":33135.67999999999},{"k":"2017-08-28","v":33082.43},{"k":"2017-08-29","v":33368.06},{"k":"2017-08-30","v":39203.74000000001},{"k":"2017-08-31","v":33484.27},{"k":"2017-09-01","v":38641.080000000016},{"k":"2017-09-02","v":34302.7},{"k":"2017-09-03","v":37738.5},{"k":"2017-09-04","v":33926.25000000001},{"k":"2017-09-05","v":38506.92000000003},{"k":"2017-09-06","v":35146.409999999996},{"k":"2017-09-07","v":31225.78},{"k":"2017-09-08","v":33647.700000000004},{"k":"2017-09-09","v":36899.040000000015},{"k":"2017-09-10","v":39494.07000000001},{"k":"2017-09-11","v":43296.070000000014},{"k":"2017-09-12","v":42026.2},{"k":"2017-09-13","v":39076.59000000001},{"k":"2017-09-14","v":36366.13000000001},{"k":"2017-09-15","v":36216.42000000002},{"k":"2017-09-16","v":35456.56000000003},{"k":"2017-09-17","v":38006.42000000002},{"k":"2017-09-18","v":34946.60999999999},{"k":"2017-09-19","v":36226.37000000001},{"k":"2017-09-20","v":39575.83000000003},{"k":"2017-09-21","v":41876.24000000002},{"k":"2017-09-22","v":36546.49000000001},{"k":"2017-09-23","v":38566.25},{"k":"2017-09-24","v":39926.25000000001},{"k":"2017-09-25","v":41216.150000000016},{"k":"2017-09-26","v":41596.11},{"k":"2017-09-27","v":32756.71},{"k":"2017-09-28","v":39476.350000000006},{"k":"2017-09-29","v":42376.98000000002},{"k":"2017-09-30","v":48715.91},{"k":"2017-10-01","v":49146.49999999999},{"k":"2017-10-02","v":26234.21000000003},{"k":"2017-10-03","v":2113.439999999998},{"k":"2017-10-04","v":2144.5199999999977},{"k":"2017-10-05","v":2113.439999999998},{"k":"2017-10-06","v":2144.5199999999977},{"k":"2017-10-07","v":3989.439999999997},{"k":"2017-10-08","v":1495.8599999999988},{"k":"2017-10-09","v":767.7199999999996},{"k":"2017-10-10","v":26342.51000000004},{"k":"2017-10-11","v":30738.72000000004},{"k":"2017-10-12","v":31190.760000000042},{"k":"2017-10-13","v":30738.72000000004},{"k":"2017-10-14","v":31190.760000000042},{"k":"2017-10-15","v":30738.72000000004},{"k":"2017-10-16","v":31190.760000000042},{"k":"2017-10-17","v":30738.72000000004},{"k":"2017-10-18","v":28247.620000000006},{"k":"2017-10-19","v":24282.799999999977},{"k":"2017-10-20","v":24639.899999999976},{"k":"2017-10-21","v":24282.799999999977},{"k":"2017-10-22","v":24639.899999999976},{"k":"2017-10-23","v":24282.799999999977},{"k":"2017-10-24","v":24639.899999999976},{"k":"2017-10-25","v":24282.799999999977},{"k":"2017-10-26","v":89785.20000000001},{"k":"2017-10-27","v":102000.0},{"k":"2017-10-28","v":103500.0},{"k":"2017-10-29","v":102000.0},{"k":"2017-10-30","v":103500.0},{"k":"2017-10-31","v":40891.11999999999},{"k":"2017-11-01","v":17448.719999999983},{"k":"2017-11-02","v":17195.839999999982},{"k":"2017-11-03","v":17448.719999999983},{"k":"2017-11-04","v":25122.639999999996},{"k":"2017-11-05","v":31842.119999999974},{"k":"2017-11-06","v":31380.639999999974},{"k":"2017-11-07","v":27979.819999999978},{"k":"2017-11-08","v":11177.83999999999},{"k":"2017-11-09","v":11342.219999999988},{"k":"2017-11-10","v":11177.83999999999},{"k":"2017-11-11","v":11342.219999999988},{"k":"2017-11-12","v":11177.83999999999},{"k":"2017-11-13","v":32329.62000000005},{"k":"2017-11-14","v":36215.44000000006},{"k":"2017-11-15","v":36748.02000000006},{"k":"2017-11-16","v":36215.44000000006},{"k":"2017-11-17","v":36748.02000000006},{"k":"2017-11-18","v":33580.50000000006},{"k":"2017-11-19","v":20219.760000000035},{"k":"2017-11-20","v":19926.720000000034},{"k":"2017-11-21","v":20219.760000000035},{"k":"2017-11-22","v":16145.98000000002},{"k":"2017-11-23","v":14548.650000000016},{"k":"2017-11-24","v":14636.600000000013},{"k":"2017-11-25","v":17984.849999999995},{"k":"2017-11-26","v":17724.199999999993},{"k":"2017-11-27","v":17984.849999999995},{"k":"2017-11-28","v":17724.199999999993},{"k":"2017-11-29","v":7586.099999999991},{"k":"2017-11-30","v":5739.199999999996},{"k":"2017-12-01","v":5823.599999999996},{"k":"2017-12-02","v":10119.499999999982},{"k":"2017-12-03","v":22614.75},{"k":"2017-12-04","v":19124.90000000001},{"k":"2017-12-05","v":796.2599999999994},{"k":"2017-12-06","v":784.7199999999995},{"k":"2017-12-07","v":796.2599999999994},{"k":"2017-12-08","v":1659.229999999999},{"k":"2017-12-09","v":2742.75},{"k":"2017-12-10","v":2703.0},{"k":"2017-12-11","v":4327.380000000001},{"k":"2017-12-12","v":14675.759999999987},{"k":"2017-12-13","v":14891.579999999987},{"k":"2017-12-14","v":14675.759999999987},{"k":"2017-12-15","v":12859.43999999999},{"k":"2017-12-16","v":2113.439999999998},{"k":"2017-12-17","v":3572.519999999997},{"k":"2017-12-18","v":4017.439999999997},{"k":"2017-12-19","v":1065.7499999999993},{"k":"2017-12-20","v":767.7199999999996},{"k":"2017-12-21","v":23833.210000000006},{"k":"2017-12-22","v":24282.799999999977},{"k":"2017-12-23","v":84070.70000000001},{"k":"2017-12-24","v":67080.63999999997},{"k":"2017-12-25","v":17448.719999999983},{"k":"2017-12-26","v":21159.239999999994},{"k":"2017-12-27","v":31842.119999999974},{"k":"2017-12-28","v":31380.639999999974},{"k":"2017-12-29","v":31842.119999999974},{"k":"2017-12-30","v":19496.63999999998},{"k":"2017-12-31","v":11342.219999999988}],"bars":[{"k":"Men's Footwear","v":1780045.3399999428},{"k":"Water Sports","v":1498963.8499999691},{"k":"Cleats","v":1106309.449999982},{"k":"Indoor/Outdoor Games","v":856307.2599999994},{"k":"Camping & Hiking","v":845823.2599999915},{"k":"Cardio Equipment","v":752431.4799999945},{"k":"Women's Apparel","v":749994.3099999959},{"k":"Computers","v":663000.0}],"slices":[{"k":"LATAM","v":5205424.270000356},{"k":"Europe","v":5197667.930000242},{"k":"Pacific Asia","v":1134450.379999982},{"k":"Africa","v":247830.16000000038},{"k":"USCA","v":23063.18999999999}],"kpis":[{"label":{"en":"invoices","ar":"فاتورة"},"value":21866,"fmt":"num","hint":{"en":"","ar":""}},{"label":{"en":"revenue","ar":"الإيراد"},"value":11808435.930001307,"fmt":"num","hint":{"en":"","ar":""}},{"label":{"en":"cost of goods","ar":"تكلفة البضاعة"},"value":10504350.820000056,"fmt":"num","hint":{"en":"","ar":""}},{"label":{"en":"average invoice","ar":"متوسط الفاتورة"},"value":540.0364003476313,"fmt":"num","hint":{"en":"","ar":""}},{"label":{"en":"categories","ar":"فئة"},"value":50,"fmt":"num","hint":{"en":"","ar":""}}],"table":{"cols":[{"key":"order_id","label":{"en":"invoice","ar":"الفاتورة"}},{"key":"order_date","label":{"en":"date","ar":"التاريخ"}},{"key":"category","label":{"en":"category","ar":"الفئة"}},{"key":"market","label":{"en":"market","ar":"السوق"}},{"key":"revenue","label":{"en":"revenue","ar":"الإيراد"}}],"rows":[["68703","2017-09-29","Fitness Accessories","Europe","3449.91"],["68724","2017-09-30","Indoor/Outdoor Games","Europe","2859.89"],["68858","2017-10-02","Water Sports","Europe","2839.91"],["68809","2017-10-01","Strength Training","Europe","2779.86"],["68766","2017-09-30","Indoor/Outdoor Games","Europe","2699.9"],["68821","2017-10-01","Strength Training","Europe","2629.92"],["68806","2017-10-01","Water Sports","Europe","2629.92"],["68778","2017-09-30","Indoor/Outdoor Games","Europe","2629.9"]]},"bars_label":{"en":"revenue by category","ar":"الإيراد بالفئة"},"slices_label":{"en":"revenue by market","ar":"الإيراد بالسوق"},"series_label":{"en":"revenue by day","ar":"الإيراد باليوم"},"foot":{"en":"","ar":""},"counts":{"fact":21866,"dims":[]}};
+var T = {
+  en: {mark:"Dashboard", series:"Over time", slices:"Where it comes from", bars:"Biggest contributors",
+       table:"The rows behind it", lang:"العربية",
+       foot:"Every figure on this page comes from the project's own database, exported to a star schema as CSV: " +
+            D.counts.fact.toLocaleString("en") + " fact rows and " + D.counts.dims.length + " dimension tables. " +
+            "No row on this page was written by hand."},
+  ar: {mark:"لوحة تحكم", series:"على مدار الفترة", slices:"من فين بتيجي", bars:"أكبر المساهمين",
+       table:"الصفوف اللي ورا الأرقام", lang:"English",
+       foot:"كل رقم في الصفحة دي جاي من داتابيز المشروع نفسها، متصدّر كـstar schema في صورة CSV: " +
+            D.counts.fact.toLocaleString("en") + " صف في الجدول الرئيسي و" + D.counts.dims.length + " جدول أبعاد. " +
+            "مفيش صف واحد في الصفحة مكتوب بإيد."}
+};
+var lang = "en";
+try { var s = localStorage.getItem("dash_lang"); if (s === "ar" || s === "en") lang = s; } catch (e) {}
+var COLOURS = ["#43c2a8","#eccf75","#f47c2d","#369b83","#e2725b","#8fb3ff","#c9a0ff","#7fe3c8"];
+
+function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+function nf(v){
+  var a = Math.abs(v), out;
+  if (a >= 1000) out = Math.round(v).toLocaleString("en");
+  else if (a >= 100) out = (Math.round(v * 10) / 10).toString();
+  else out = (Math.round(v * 100) / 100).toString();
+  return lang === "ar" ? ar(out) : out;
+}
+function cell(v){
+  var s = String(v == null ? "" : v);
+  if (/^-?[0-9]+\.[0-9]+$/.test(s)) {
+    var d = parseFloat(s).toLocaleString("en", {minimumFractionDigits:2, maximumFractionDigits:2});
+    return lang === "ar" ? ar(d) : d;
+  }
+  if (/^-?[0-9]+$/.test(s)) return nf(parseFloat(s));
+  if (/^[0-9-]{4,}$/.test(s) && lang === "ar") return ar(s);
+  return s;
+}
+function pick(o){ return (o && (o[lang] || o.en)) || ""; }
+
+function kpis(){
+  var box = document.getElementById("kpis"); box.innerHTML = "";
+  D.kpis.forEach(function(k, i){
+    var d = document.createElement("div"); d.className = "kpi";
+    d.style.animationDelay = (i * 70) + "ms";
+    var b = document.createElement("b"); b.textContent = k.fmt === "pct" ? nf(k.value) + "%" : nf(k.value);
+    var s = document.createElement("span"); s.textContent = pick(k.label) + (pick(k.hint) ? " · " + pick(k.hint) : "");
+    d.appendChild(b); d.appendChild(s); box.appendChild(d);
+  });
+}
+
+function series(){
+  var svg = document.getElementById("line"), ax = document.getElementById("axis");
+  svg.innerHTML = ""; ax.innerHTML = "";
+  if (!D.series.length) { document.getElementById("h-series").textContent = ""; return; }
+  var vals = D.series.map(function(p){ return p.v; });
+  var max = Math.max.apply(null, vals), min = 0, n = D.series.length;
+  var W = 640, H = 210, pad = 10;
+  function X(i){ return n === 1 ? W / 2 : pad + i * (W - pad * 2) / (n - 1); }
+  function Y(v){ return H - pad - (v - min) / (max - min || 1) * (H - pad * 2); }
+  var pts = D.series.map(function(p, i){ return X(i) + "," + Y(p.v); });
+  var defs = '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#eccf75" stop-opacity=".32"/><stop offset="1" stop-color="#eccf75" stop-opacity="0"/></linearGradient></defs>';
+  var area = defs + '<path class="a" d="M' + pts.join(" L") + " L" + X(n - 1) + "," + H + " L" + X(0) + "," + H + ' Z"/>';
+  var path = '<path class="p" d="M' + pts.join(" L") + '"/>';
+  var dots = D.series.map(function(p, i){
+    return '<circle cx="' + X(i) + '" cy="' + Y(p.v) + '" r="3" style="animation-delay:' + (600 + i * 40) + 'ms"><title>' +
+      p.k + ": " + nf(p.v) + "</title></circle>";
+  }).join("");
+  svg.innerHTML = area + path + dots;
+  var wide = window.innerWidth > 620;
+  var step = Math.max(1, Math.round(n / (wide ? 6 : 3)));
+  D.series.forEach(function(p, i){
+    var last = i === n - 1, first = i === 0, mid = i % step === 0;
+    if (!(first || last || (mid && (wide || i === Math.round((n - 1) / 2))))) return;
+    var sp = document.createElement("span");
+    if (!wide && !first && !last) sp.className = "mid";
+    sp.textContent = p.k; ax.appendChild(sp);
+  });
+}
+
+function slices(){
+  var box = document.getElementById("slices"); box.innerHTML = "";
+  var tot = D.slices.reduce(function(a, b){ return a + b.v; }, 0) || 1;
+  D.slices.forEach(function(s, i){
+    var row = document.createElement("div"); row.className = "slice";
+    var dot = document.createElement("span"); dot.className = "dot"; dot.style.background = COLOURS[i % COLOURS.length];
+    var nm = document.createElement("span"); nm.textContent = s.k;
+    var v = document.createElement("span"); v.className = "v"; v.textContent = nf(s.v) + " · " + Math.round(s.v / tot * 100) + "%";
+    row.appendChild(dot); row.appendChild(nm); row.appendChild(v); box.appendChild(row);
+  });
+}
+
+function bars(){
+  var box = document.getElementById("bars"); box.innerHTML = "";
+  var max = Math.max.apply(null, D.bars.map(function(b){ return b.v; })) || 1;
+  D.bars.forEach(function(b, i){
+    var row = document.createElement("div"); row.className = "bar";
+    var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = b.k; nm.title = b.k;
+    var tr = document.createElement("span"); tr.className = "track";
+    var fl = document.createElement("span"); fl.className = "fill";
+    fl.style.background = "linear-gradient(90deg," + COLOURS[i % COLOURS.length] + ",rgba(255,255,255,.35))";
+    tr.appendChild(fl);
+    var val = document.createElement("span"); val.className = "val"; val.textContent = nf(b.v);
+    row.appendChild(nm); row.appendChild(tr); row.appendChild(val); box.appendChild(row);
+    setTimeout(function(){ fl.style.width = Math.max(3, b.v / max * 100) + "%"; }, 60 + i * 70);
+  });
+}
+
+function table(){
+  var th = document.getElementById("thead"), tb = document.getElementById("tbody");
+  th.innerHTML = ""; tb.innerHTML = "";
+  D.table.cols.forEach(function(c){
+    var e = document.createElement("th"); e.textContent = pick(c.label); th.appendChild(e);
+  });
+  D.table.rows.forEach(function(r, i){
+    var tr = document.createElement("tr"); tr.style.animationDelay = (i * 40) + "ms";
+    r.forEach(function(c){ var td = document.createElement("td"); td.textContent = cell(c); tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+
+function apply(){
+  var two = document.getElementById("two"), one = document.getElementById("one");
+  if (!D.series.length) { document.getElementById("c-series").style.display = "none"; }
+  else { document.getElementById("c-series").style.display = ""; }
+  if (!D.slices.length) { document.getElementById("c-slices").style.display = "none"; }
+  else { document.getElementById("c-slices").style.display = ""; }
+  if (!D.series.length || !D.slices.length) { two.style.gridTemplateColumns = "1fr"; }
+  else { two.style.gridTemplateColumns = ""; }
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.getElementById("lang").textContent = T[lang].lang;
+  document.getElementById("mark").textContent = T[lang].mark;
+  document.getElementById("title").textContent = lang === "ar" ? ar(pick(D.title)) : pick(D.title);
+  document.getElementById("sub").textContent = lang === "ar" ? ar(pick(D.sub)) : pick(D.sub);
+  document.getElementById("h-series").innerHTML = T[lang].series + "<em>" + pick(D.measure_label) + "</em>";
+  document.getElementById("h-slices").textContent = T[lang].slices;
+  document.getElementById("h-bars").innerHTML = T[lang].bars + "<em>" + pick(D.bars_label) + "</em>";
+  document.getElementById("h-table").textContent = T[lang].table;
+  document.getElementById("foot").innerHTML = T[lang].foot;
+  kpis(); series(); slices(); bars(); table();
+}
+
+document.getElementById("lang").addEventListener("click", function(){
+  lang = lang === "ar" ? "en" : "ar";
+  try { localStorage.setItem("dash_lang", lang); } catch (e) {}
+  apply();
+});
+apply();
+</script>
+</body>
+</html>
