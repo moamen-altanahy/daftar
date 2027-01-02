@@ -6,3 +6,4 @@ books.db
 .pytest_cache/
 .env*
 .venv
+ui/node_modules/

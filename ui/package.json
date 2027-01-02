@@ -1,0 +1,11 @@
+{
+  "name": "daftar-ui",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The ledger page's client script, in TypeScript. Compiled to ui/dist/page.js and inlined by app/ui.py.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": { "typescript": "5.6.3" }
+}

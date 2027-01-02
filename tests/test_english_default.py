@@ -111,8 +111,12 @@ def test_the_served_page_declares_english_and_keeps_the_arabic_switch():
     # The dictionary is the only place Arabic UI text is translated, whole phrases at a time.
     assert '"ميزان المراجعة": "Trial balance"' in text
     assert "trFlat" in text
+    # The page's own script is TypeScript now, compiled to ui/dist/page.js and inlined by app/ui.py;
+    # the properties that belong to it are asserted on the file the browser actually runs.
+    built = (Path(__file__).resolve().parents[1] / "ui" / "dist" / "page.js").read_text(encoding="utf-8")
+    assert '<script id="page-script"></script>' in text, "the page must inline the compiled script"
     # A cell that carries what the books say is never translated.
-    assert "data-raw" in text
+    assert "data-raw" in built
 
 
 def test_the_english_screen_counts_in_western_digits(browser_page):
@@ -134,4 +138,5 @@ def test_the_money_helper_reads_the_language_rather_than_a_fixed_locale():
 
     text = (Path(__file__).resolve().parents[1] / "app" / "ui.py").read_text(encoding="utf-8")
     assert "window.__numLocale = LANG" in text
-    assert "toLocaleString(NUM_LOCALE()" in text
+    built = (Path(__file__).resolve().parents[1] / "ui" / "dist" / "page.js").read_text(encoding="utf-8")
+    assert "toLocaleString(NUM_LOCALE()" in built
