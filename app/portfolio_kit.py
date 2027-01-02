@@ -396,7 +396,11 @@ def init(
         body["numbersSource"] = source
         return JSONResponse(body, headers={
             "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-            "Cache-Control": "no-store",
+            # Scanner traffic, not people, is what asks this path: on the sibling Node app it was 267 of
+            # 452 requests in a day, all from headless browsers and curl on hosting ASNs, and every
+            # answer cost a function invocation. The numbers change only when CI commits them, so
+            # let the edge hold them for an hour; a deployment clears the cache anyway.
+            "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600",
         })
 
     @router.get(status_path)
